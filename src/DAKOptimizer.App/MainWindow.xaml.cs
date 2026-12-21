@@ -31,12 +31,16 @@ public partial class MainWindow : Window
         _tweakEngine = new RegistryTweakEngine(_backups, _journal);
         _gameOptimizer = new GameOptimizer(_journal, _backups);
         _profiles = new GameProfileStore(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DAKOptimizer", "profiles"));
+        CatalogCategoryBox.Items.Add("Todas as categorias");
+        foreach (var category in _catalog.All.Select(x => x.Category).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x)) CatalogCategoryBox.Items.Add(category);
+        CatalogCategoryBox.SelectedIndex = 0;
         Loaded += async (_, _) =>
         {
             await LoadSkullAsync();
             Refresh();
             RefreshHistory();
             ScanGames();
+            RunSmart_Click(this, new RoutedEventArgs());
         };
     }
 
@@ -59,11 +63,30 @@ public partial class MainWindow : Window
         SystemText.Text = $"Windows: {snapshot.WindowsVersion}\nArquitetura: {snapshot.Architecture}\nComputador: {snapshot.Machine}\nProcessadores: {snapshot.LogicalProcessors}\nMemória total: {snapshot.TotalMemoryGb:0.00} GB\nPlano de energia: {snapshot.PowerPlan}\nColetado: {snapshot.CollectedAt.ToLocalTime():G}";
         SecurityText.Text = $"TPM: {(tpm.Present ? "presente" : "não encontrado/indisponível")} | Versão: {tpm.Version} | Estado: {tpm.Status}\nSecure Boot: {(boot.Enabled is true ? "habilitado" : boot.Enabled is false ? "desabilitado" : "indisponível")} | {boot.Detail}";
         RamText.Text = $"RAM: {diagnosis.UsedPercent:0.0}% usada ({diagnosis.AvailableBytes / 1024d / 1024d / 1024d:0.00} GB disponíveis) | Estado: {diagnosis.Health}\nRecomendação: {diagnosis.Recommendations.FirstOrDefault()?.Detail}";
-        TweakList.Items.Clear();
-        foreach (var item in _catalog.AssessAll(_tweakEngine))
-            TweakList.Items.Add(new TextBlock { Text = $"[{item.Definition.Risk.ToString().ToUpperInvariant()}] {item.Definition.Name} — {item.Capability}; {(item.Supported ? item.CurrentState : "indisponível nesta plataforma")}; {item.Detection}. Aplicável: {(item.CanApply ? "sim, com confirmação e backup" : "não")}", Margin = new Thickness(0, 4, 0, 4), TextWrapping = TextWrapping.Wrap });
+        CatalogCountText.Text = _catalog.All.Count.ToString();
+        RefreshCatalogView();
         SentinelText.Text = $"Diagnóstico: {diagnosis.Health.ToString().ToUpperInvariant()}\nTPM: {(tpm.Present ? "PRESENTE" : "NÃO CONFIRMADO")}\nSecure Boot: {(boot.Enabled is true ? "ATIVO" : boot.Enabled is false ? "INATIVO" : "NÃO CONFIRMADO")}\nNenhuma alteração aplicada nesta sessão.";
     }
+
+    private void RefreshCatalogView()
+    {
+        if (TweakList is null) return;
+        var query = CatalogSearchBox?.Text?.Trim() ?? string.Empty;
+        var category = CatalogCategoryBox?.SelectedItem?.ToString();
+        var assessments = _catalog.AssessAll(_tweakEngine).Where(x => string.IsNullOrWhiteSpace(query)
+            || x.Definition.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || x.Definition.Id.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || x.Definition.Description.Contains(query, StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrWhiteSpace(category) && category != "Todas as categorias") assessments = assessments.Where(x => x.Definition.Category.Equals(category, StringComparison.OrdinalIgnoreCase));
+        TweakList.Items.Clear();
+        var items = assessments.ToArray();
+        if (items.Length == 0) { TweakList.Items.Add(new TextBlock { Text = "Nenhuma entrada corresponde ao filtro atual.", Foreground = (System.Windows.Media.Brush)FindResource("Muted"), Margin = new Thickness(0, 8, 0, 8) }); return; }
+        foreach (var item in items)
+            TweakList.Items.Add(new TextBlock { Text = $"[{item.Capability}] {item.Definition.Name} · {item.Definition.Category}\n{item.Definition.Description}\nEstado: {(item.Supported ? item.CurrentState : "indisponível nesta plataforma")} · Risco: {item.Definition.Risk} · Executor: {(item.CanApply ? "disponível com confirmação" : "não conectado")}", Margin = new Thickness(0, 7, 0, 7), TextWrapping = TextWrapping.Wrap });
+    }
+
+    private void CatalogSearchChanged(object sender, TextChangedEventArgs e) => RefreshCatalogView();
+    private void CatalogCategoryChanged(object sender, SelectionChangedEventArgs e) => RefreshCatalogView();
 
     private void RunSmart_Click(object sender, RoutedEventArgs e)
     {
@@ -76,10 +99,15 @@ public partial class MainWindow : Window
             var recommendations = new PcSmartOptimizer().Analyze(new PcSmartInput(hardware, performance, processes, storage));
             SmartSummary.Text = $"{hardware.CpuName} | {hardware.Cores} núcleos / {hardware.Threads} threads | RAM {hardware.RamGb:0.0} GB\nCPU medida: {performance.CpuPercent:0.0}% | RAM medida: {performance.MemoryUsedPercent:0.0}%\nGPU: {string.Join(", ", hardware.Gpus.DefaultIfEmpty("indisponível"))}\nArmazenamento monitorado: {storage.Count} unidade(s) | Coleta: {performance.CollectedAt.ToLocalTime():G}";
             SmartList.Items.Clear();
+            DashboardRecommendationList.Items.Clear();
             foreach (var item in recommendations)
-                SmartList.Items.Add(new TextBlock { Text = $"[{item.Risk.ToString().ToUpperInvariant()}] {item.Title}\n{item.Explanation}\nBenefício: {item.Benefit}\nImpacto: {item.Impact}\nEvidência: {string.Join("; ", item.Evidence.DefaultIfEmpty("nenhuma evidência adicional"))}\nAção: {(item.RequiresConfirmation ? "informativa ou exige confirmação" : "somente informativa")}", Margin = new Thickness(0, 8, 0, 8), TextWrapping = TextWrapping.Wrap });
+            {
+                var detail = $"[{item.Risk.ToString().ToUpperInvariant()}] {item.Title}\n{item.Explanation}\nBenefício: {item.Benefit}\nImpacto: {item.Impact}\nEvidência: {string.Join("; ", item.Evidence.DefaultIfEmpty("nenhuma evidência adicional"))}\nAção: {(item.RequiresConfirmation ? "informativa ou exige confirmação" : "somente informativa")}";
+                SmartList.Items.Add(new TextBlock { Text = detail, Margin = new Thickness(0, 8, 0, 8), TextWrapping = TextWrapping.Wrap });
+                if (DashboardRecommendationList.Items.Count < 3) DashboardRecommendationList.Items.Add(new TextBlock { Text = $"{item.Title}\n{item.Explanation}\nEstado: {(item.RequiresConfirmation ? "requer confirmação ou é informativa" : "somente informativa")}", Margin = new Thickness(0, 7, 0, 7), TextWrapping = TextWrapping.Wrap });
+            }
         }
-        catch (Exception ex) { SmartSummary.Text = $"A análise não pôde ser concluída: {ex.Message}"; }
+        catch (Exception ex) { SmartSummary.Text = $"A análise não pôde ser concluída: {ex.Message}"; DashboardRecommendationList.Items.Clear(); DashboardRecommendationList.Items.Add(new TextBlock { Text = "Não foi possível obter recomendações nesta coleta.", Foreground = (System.Windows.Media.Brush)FindResource("Warning") }); }
     }
 
     private void ScanGames_Click(object sender, RoutedEventArgs e) => ScanGames();
@@ -100,6 +128,7 @@ public partial class MainWindow : Window
                 GameList.Items.Add(game);
                 LibraryList.Items.Add(new TextBlock { Text = text, Margin = new Thickness(0, 6, 0, 6), TextWrapping = TextWrapping.Wrap });
             }
+            if (all.Length == 0) LibraryList.Items.Add(new TextBlock { Text = "Nenhum jogo detectado. Use 'Adicionar executável' para cadastrar um jogo manualmente.", Foreground = (System.Windows.Media.Brush)FindResource("Muted"), Margin = new Thickness(0, 8, 0, 8), TextWrapping = TextWrapping.Wrap });
         }
         catch (Exception ex) { GameStatus.Text = $"A detecção não pôde ser concluída: {ex.Message}"; }
     }
@@ -174,7 +203,14 @@ public partial class MainWindow : Window
     private void RefreshHistory()
     {
         HistoryList.Items.Clear();
-        if (_journal.Records.Count == 0) { HistoryList.Items.Add(new TextBlock { Text = "Nenhuma alteração registrada.", Margin = new Thickness(0, 8, 0, 8) }); return; }
+        RecentActivityList.Items.Clear();
+        if (_journal.Records.Count == 0)
+        {
+            var empty = new TextBlock { Text = "Nenhuma atividade registrada ainda.", Foreground = (System.Windows.Media.Brush)FindResource("Muted"), Margin = new Thickness(0, 8, 0, 8) };
+            HistoryList.Items.Add(empty);
+            RecentActivityList.Items.Add(new TextBlock { Text = "Nenhuma atividade recente.", Foreground = (System.Windows.Media.Brush)FindResource("Muted"), Margin = new Thickness(0, 8, 0, 8) });
+            return;
+        }
         foreach (var record in _journal.Records.OrderByDescending(x => x.Timestamp))
         {
             var panel = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
@@ -186,6 +222,7 @@ public partial class MainWindow : Window
                 panel.Children.Add(restoreButton);
             }
             HistoryList.Items.Add(panel);
+            if (RecentActivityList.Items.Count < 4) RecentActivityList.Items.Add(new TextBlock { Text = $"{record.Description}\n{record.Timestamp.ToLocalTime():g} · {(record.Reversible ? "restaurável" : "sem restauração registrada")}", Margin = new Thickness(0, 7, 0, 7), TextWrapping = TextWrapping.Wrap });
         }
     }
 
