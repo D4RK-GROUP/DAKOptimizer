@@ -55,11 +55,20 @@ public partial class MainWindow : Window
         CatalogCategoryBox.SelectedIndex = 0;
         Loaded += async (_, _) =>
         {
-            await LoadSkullAsync();
-            Refresh();
-            RefreshHistory();
-            ScanGames();
-            RunSmart_Click(this, new RoutedEventArgs());
+            try
+            {
+                await LoadSkullAsync();
+                Refresh();
+                RefreshHistory();
+                ScanGames();
+                RunSmart_Click(this, new RoutedEventArgs());
+            }
+            catch (Exception ex)
+            {
+                App.WriteCrashLog("MainWindow.Loaded", ex);
+                SentinelText.Text = "A interface abriu, mas a coleta inicial falhou. Consulte o log em %LOCALAPPDATA%\\DAKOptimizer\\startup-error.log.";
+                GameStatus.Text = $"Falha na inicialização: {ex.Message}";
+            }
         };
     }
 
