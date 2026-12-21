@@ -6,10 +6,12 @@ using DAKOptimizer.Core.Recovery;
 namespace DAKOptimizer.Diagnostics;
 
 public sealed record GameCandidate(string Id, string Name, string? ExecutablePath, string Source, bool IsRunning, int? ProcessId);
-public sealed record GameProfile(string GameId, string DisplayName, bool PreferHighPriority = false, bool PauseKnownBackgroundProcesses = false, int TargetFps = 0);
+public enum GamePriorityMode { Normal, AboveNormal, High }
+public sealed record GameProfile(string GameId, string DisplayName, bool PreferHighPriority = false, bool PauseKnownBackgroundProcesses = false, int TargetFps = 0, GamePriorityMode Priority = GamePriorityMode.AboveNormal);
 public sealed record GameRecommendation(string Id, string Title, string Explanation, RiskLevel Risk, string Benefit, string Impact, string Reversal, IReadOnlyList<string> Evidence);
 public sealed record GameOptimizationState(string GameId, int ProcessId, string PreviousPriority, DateTimeOffset CapturedAt);
 public sealed record GameOptimizationSession(string Id, GameCandidate Game, GameProfile Profile, DateTimeOffset StartedAt, bool Changed, string? ChangeId);
+public sealed record GameLaunchResult(GameOptimizationSession Session, Process Process);
 
 public interface IGameOptimizationBackend
 {
@@ -31,7 +33,17 @@ public sealed class ProcessPriorityGameBackend : IGameOptimizationBackend
     public bool Apply(GameCandidate game, GameProfile profile)
     {
         if (!profile.PreferHighPriority || !game.ProcessId.HasValue) return false;
-        try { using var process = Process.GetProcessById(game.ProcessId.Value); process.PriorityClass = ProcessPriorityClass.AboveNormal; return true; }
+        try
+        {
+            using var process = Process.GetProcessById(game.ProcessId.Value);
+            process.PriorityClass = profile.Priority switch
+            {
+                GamePriorityMode.Normal => ProcessPriorityClass.Normal,
+                GamePriorityMode.High => ProcessPriorityClass.High,
+                _ => ProcessPriorityClass.AboveNormal
+            };
+            return true;
+        }
         catch { return false; }
     }
 
@@ -145,6 +157,43 @@ public sealed class GameOptimizer
         _journal.Record(new(sessionId, ModuleName, $"Sessão temporária: {game.Name}", state.PreviousPriority, "AboveNormal", true, DateTimeOffset.UtcNow, backup));
         _sessions[sessionId] = state;
         return new(sessionId, game, profile, DateTimeOffset.UtcNow, true, sessionId);
+    }
+
+    /// <summary>Inicia um executável fornecido pelo usuário e aplica somente o perfil confirmado.</summary>
+    public GameLaunchResult LaunchAndOptimize(GameCandidate game, GameProfile profile, bool confirmed)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(profile);
+        if (string.IsNullOrWhiteSpace(game.ExecutablePath) || !File.Exists(game.ExecutablePath))
+            throw new FileNotFoundException("O executável do jogo não foi encontrado.", game.ExecutablePath);
+        var process = Process.Start(new ProcessStartInfo { FileName = game.ExecutablePath, WorkingDirectory = Path.GetDirectoryName(game.ExecutablePath), UseShellExecute = true })
+            ?? throw new InvalidOperationException("O Windows não iniciou o executável informado.");
+        var running = game with { IsRunning = true, ProcessId = process.Id };
+        try
+        {
+            var session = ApplyTemporary(running, profile, confirmed);
+            return new(session, process);
+        }
+        catch
+        {
+            try { if (!process.HasExited) process.Kill(); } catch { }
+            process.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Aguarda o processo e tenta restaurar a sessão registrada, inclusive após encerramento normal.</summary>
+    public async Task<RestorationResult> MonitorAndRestoreAsync(GameLaunchResult launch, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(launch);
+        await launch.Process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return string.IsNullOrWhiteSpace(launch.Session.Id)
+                ? new(string.Empty, true, "O jogo encerrou sem alterações temporárias.")
+                : Restore(launch.Session.Id);
+        }
+        finally { launch.Process.Dispose(); }
     }
 
     public RestorationResult Restore(string sessionId) => _restoration.Restore(sessionId);
