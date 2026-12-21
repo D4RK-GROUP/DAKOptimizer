@@ -20,6 +20,8 @@ public partial class MainWindow : Window
     private readonly ChangeJournal _journal = new();
     private readonly BackupStore _backups = new();
     private readonly RegistryTweakEngine _tweakEngine;
+    private readonly WindowsTweakExecutor _windowsTweakExecutor;
+    private readonly NetworkOptimizer _networkOptimizer;
     private readonly GameOptimizer _gameOptimizer;
     private readonly GameProfileStore _profiles;
     private GameCandidate? _selectedGame;
@@ -29,6 +31,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _tweakEngine = new RegistryTweakEngine(_backups, _journal);
+        _windowsTweakExecutor = new WindowsTweakExecutor(_backups, _journal);
+        _networkOptimizer = new NetworkOptimizer(journal: _journal);
         _gameOptimizer = new GameOptimizer(_journal, _backups);
         _profiles = new GameProfileStore(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DAKOptimizer", "profiles"));
         CatalogCategoryBox.Items.Add("Todas as categorias");
@@ -82,7 +86,43 @@ public partial class MainWindow : Window
         var items = assessments.ToArray();
         if (items.Length == 0) { TweakList.Items.Add(new TextBlock { Text = "Nenhuma entrada corresponde ao filtro atual.", Foreground = (System.Windows.Media.Brush)FindResource("Muted"), Margin = new Thickness(0, 8, 0, 8) }); return; }
         foreach (var item in items)
-            TweakList.Items.Add(new TextBlock { Text = $"[{item.Capability}] {item.Definition.Name} · {item.Definition.Category}\n{item.Definition.Description}\nEstado: {(item.Supported ? item.CurrentState : "indisponível nesta plataforma")} · Risco: {item.Definition.Risk} · Executor: {(item.CanApply ? "disponível com confirmação" : "não conectado")}", Margin = new Thickness(0, 7, 0, 7), TextWrapping = TextWrapping.Wrap });
+        {
+            var panel = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
+            panel.Children.Add(new TextBlock { Text = $"[{item.Capability}] {item.Definition.Name} · {item.Definition.Category}", FontWeight = FontWeights.SemiBold });
+            panel.Children.Add(new TextBlock { Text = $"{item.Definition.Description}\nEstado: {(item.Supported ? item.CurrentState : "indisponível nesta plataforma")} · Risco: {item.Definition.Risk}\nCapacidade: {item.Detection}", Margin = new Thickness(0, 4, 0, 4), TextWrapping = TextWrapping.Wrap });
+            if (item.CanApply && (_windowsTweakExecutor.Supports(item.Definition.Id) || item.Definition.Id == "network.dns-cache"))
+            {
+                var apply = new Button { Content = "APLICAR COM CONFIRMAÇÃO", Tag = item, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 6, 12, 6) };
+                apply.Click += ApplyCatalogTweak_Click;
+                panel.Children.Add(apply);
+            }
+            else
+                panel.Children.Add(new TextBlock { Text = item.Capability switch { TweakCapability.ReadOnly => "Somente diagnóstico", TweakCapability.Partial => "Parcial: ação limitada ou sem restauração de valor", TweakCapability.Planned => "Planejado: executor ainda não conectado", _ => "Sem executor nesta plataforma" }, Foreground = (System.Windows.Media.Brush)FindResource("Muted") });
+            TweakList.Items.Add(panel);
+        }
+    }
+
+    private void ApplyCatalogTweak_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: TweakAssessment item }) return;
+        var warning = item.Definition.Id == "network.dns-cache" ? "Esta ação limpa o cache DNS e não possui restauração de valor." : $"Risco: {item.Definition.Risk}. Um backup será salvo antes da alteração.";
+        if (MessageBox.Show($"Aplicar '{item.Definition.Name}'?\n\n{item.Definition.Description}\n\n{warning}", "Confirmar otimização", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        try
+        {
+            if (item.Definition.Id == "network.dns-cache")
+            {
+                if (!_networkOptimizer.FlushDns(true)) throw new InvalidOperationException("ipconfig /flushdns retornou erro.");
+                GameStatus.Text = "Cache DNS limpo com sucesso. Esta operação não possui restauração de valor.";
+            }
+            else
+            {
+                var record = _windowsTweakExecutor.Apply(item.Definition.Id, enabled: false, explicitConfirmation: true);
+                GameStatus.Text = $"Aplicado: {record.Description}. Backup salvo e verificação concluída.";
+            }
+            Refresh();
+            RefreshHistory();
+        }
+        catch (Exception ex) { MessageBox.Show($"Não foi possível aplicar o ajuste:\n{ex.Message}", "Falha na otimização", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
     private void CatalogSearchChanged(object sender, TextChangedEventArgs e) => RefreshCatalogView();
@@ -230,10 +270,12 @@ public partial class MainWindow : Window
     {
         if (sender is not Button { Tag: ChangeRecord record }) return;
         if (MessageBox.Show($"Restaurar '{record.Description}'? O estado atual será verificado pelo módulo.", "Confirmar restauração", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        var result = record.Module.Equals(GameOptimizer.ModuleName, StringComparison.OrdinalIgnoreCase)
-            ? _gameOptimizer.Restoration.Restore(record.Id)
-            : record.Module.Equals("Performance", StringComparison.OrdinalIgnoreCase)
-                ? new RestorationResult(record.Id, _tweakEngine.RestoreTransparency(record), "Restauração de transparência concluída.")
+            var result = record.Module.Equals(GameOptimizer.ModuleName, StringComparison.OrdinalIgnoreCase)
+                ? _gameOptimizer.Restoration.Restore(record.Id)
+                : record.Module.Equals("Performance", StringComparison.OrdinalIgnoreCase)
+                    ? new RestorationResult(record.Id, _windowsTweakExecutor.Restore(record), "Restauração do ajuste de performance concluída.")
+                    : record.Module.Equals("Gaming", StringComparison.OrdinalIgnoreCase) || record.Module.Equals("Privacy", StringComparison.OrdinalIgnoreCase)
+                        ? new RestorationResult(record.Id, _windowsTweakExecutor.Restore(record), "Restauração do ajuste concluída.")
                 : new RestorationResult(record.Id, false, "Nenhum restaurador real está registrado para este módulo.");
         GameStatus.Text = result.Message;
         RefreshHistory();

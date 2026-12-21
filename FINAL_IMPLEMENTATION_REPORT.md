@@ -12,15 +12,15 @@ A versão atual é uma build beta validada e ainda não é a Release final `v1.0
 | Debloat | Parcial | Inventário Appx, identificação de pacotes essenciais e remoção protegida existem; remoção em lote e restauração completa ainda não são declaradas. |
 | Serviços | Parcial | Inventário, proteção e snapshots existem; UI e cobertura integral das operações ainda estão em evolução. |
 | Backup | Parcial/concreto | `BackupStore` grava e lê JSON; `ChangeJournal` persiste histórico. A cobertura depende do módulo que registra o backup. |
-| Restauração | Parcial/concreta | Histórico mostra detalhes e restaurabilidade; a interface confirma e restaura individualmente transparência e sessões Game quando há handler real. Não existe restauração universal do catálogo. |
+| Restauração | Parcial/concreta | Histórico mostra detalhes e restaurabilidade; a interface confirma e restaura individualmente transparência, Game Mode, ID de publicidade e sessões Game quando o estado atual ainda corresponde ao valor aplicado. Não existe restauração universal do catálogo. |
 | Diagnóstico | Concluído na base beta | WMI, CPU, RAM, GPUs, discos, TPM, Secure Boot, processos, serviços, inicialização, tarefas e armazenamento existentes. |
 | Upscaling/Frame Generation | Não declarado concluído | Não há simulação de FPS; a infraestrutura e as limitações ficam documentadas até existir pipeline gráfico legal e validado. |
-| Testes | Validado no Windows | Smart/Game, perfis, restauração, diagnósticos e catálogo; Actions [50872928687](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50872928687) aprovou restore, `dotnet test`, publish e ZIP. |
+| Testes | Validado anteriormente; nova validação pendente | Smart/Game, perfis, restauração, diagnósticos e catálogo; Actions [50883765050](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50883765050) aprovou restore, `dotnet test`, publish e ZIP. A nova ligação do catálogo será validada no próximo workflow. |
 | ZIP Windows x64 | Concluído como build beta | Gerado pelo workflow self-contained; ainda não representa `v1.0.0`. |
 
 ## Commits e evidências
 
-A integração de interface e sessões foi refinada no commit `30b02b9`, com seleção manual, perfis, confirmação e restauração individual. O commit foi validado em [50872928687](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50872928687). A Release beta correspondente é [beta-30b02b9](https://github.com/D4RK-GROUP/DAKOptimizer/releases/tag/beta-30b02b9).
+A versão anterior validada é o commit `946bd50`, com Actions em [50883765050](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50883765050) e Release [beta-946bd50](https://github.com/D4RK-GROUP/DAKOptimizer/releases/tag/beta-946bd50). Esta etapa adiciona a ponte entre catálogo e executores Windows reais.
 
 ## Critério para a Release 1.0.0
 

@@ -8,7 +8,7 @@ A fundação implementa coleta real via WMI de sistema operacional, build, fabri
 
 A interface principal agora possui navegação funcional para Dashboard, PC Smart Optimizer, DAK Game Optimizer, Biblioteca, Catálogo e Histórico. O PC Smart consolida hardware, performance, processos e armazenamento em recomendações individualizadas. O Game Optimizer detecta processos/Steam, mantém perfis JSON, suporta prioridade Normal/AboveNormal/High em sessão confirmada, registra o estado anterior e fornece `LaunchAndOptimize`/`MonitorAndRestoreAsync` para restauração ao encerrar.
 
-O catálogo contém **101 entradas distintas e auditáveis**, agrupadas por performance, privacidade, rede, armazenamento, serviços, inicialização, gaming, diagnóstico e segurança. Cada item é classificado como somente leitura, executor disponível, parcial ou planejado. A transparência do Windows, rede, limpeza aprovada, WinGet, Gaming Boost limitado e restauração registrada permanecem protegidos por confirmação e backup quando aplicável.
+O catálogo contém **101 entradas distintas e auditáveis**, agrupadas por performance, privacidade, rede, armazenamento, serviços, inicialização, gaming, diagnóstico e segurança. Cada item é classificado como somente leitura, executor disponível, parcial ou planejado. A interface agora oferece ação real, confirmação, backup, verificação e restauração condicionada para Transparência, Game Mode e ID de publicidade via preferências HKCU; também oferece limpeza real do cache DNS, explicitamente marcada como não restaurável.
 
 ## Matriz de conclusão
 
@@ -24,10 +24,9 @@ O catálogo contém **101 entradas distintas e auditáveis**, agrupadas por perf
 
 ## Evidências recentes
 
-- Commit da integração: `aab0cbf`.
-- Actions aprovado para interface e sessões: [50866629945](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50866629945).
-- Fluxos operacionais corrigidos no commit `30b02b9`.
-- Actions final aprovado: [50872928687](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50872928687).
+- Commit anterior validado: `946bd50`.
+- Actions anterior aprovado: [50883765050](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50883765050).
+- Esta etapa conecta executores reais ao catálogo; o link do Actions será atualizado após a validação do novo commit.
 - Build: no Windows 11 com .NET SDK 10.x, execute `BUILD_DAK.bat`. O workflow restaura, testa, publica e gera `DAK-Optimizer-win-x64.zip`.
 
 A Release beta correspondente ao ZIP validado está em [beta-30b02b9](https://github.com/D4RK-GROUP/DAKOptimizer/releases/tag/beta-30b02b9); ela não deve ser confundida com uma Release final `v1.0.0`.

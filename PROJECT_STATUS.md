@@ -21,7 +21,9 @@ Este arquivo é a referência oficial do estado do projeto. Uma funcionalidade s
 - [x] Histórico com detalhes, identificação de restaurabilidade, confirmação e restauração individual para módulos que possuem handler real.
 - [x] Catálogo com 101 entradas distintas, agrupadas por performance, privacidade, rede, armazenamento, serviços, inicialização, gaming, diagnóstico e segurança.
 - [x] Teste automatizado de quantidade, unicidade e descrição do catálogo.
-- [x] Actions aprovado no commit `30b02b9`: restore, testes, publish e ZIP em [50872928687](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50872928687).
+- [x] Executor Windows mapeado para Transparência, Game Mode e ID de publicidade, com confirmação, backup, verificação e restauração condicionada.
+- [x] Ação real de limpeza do cache DNS conectada à UI, sem falsa promessa de restauração.
+- [x] Actions aprovado anteriormente no commit `946bd50`: restore, testes, publish e ZIP em [50883765050](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50883765050).
 
 ## Ainda parcial ou não concluído
 
