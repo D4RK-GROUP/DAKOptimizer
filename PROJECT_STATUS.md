@@ -17,10 +17,11 @@ Este arquivo é a referência oficial do estado do projeto. Uma funcionalidade s
 
 - [x] Navegação WPF funcional para Dashboard, PC Smart, Game Optimizer, Biblioteca, Catálogo e Histórico.
 - [x] PC Smart integrado à coleta de hardware, performance, processos e armazenamento, gerando recomendações com risco, impacto e evidência.
-- [x] Game Optimizer integrado à detecção Steam/processos, perfis JSON, prioridade Normal/AboveNormal/High, inicialização confirmada e monitoramento de encerramento.
+- [x] Game Optimizer integrado à detecção Steam/processos, seleção manual de executáveis, perfis JSON editáveis, prioridade Normal/AboveNormal/High, inicialização confirmada e monitoramento de encerramento.
+- [x] Histórico com detalhes, identificação de restaurabilidade, confirmação e restauração individual para módulos que possuem handler real.
 - [x] Catálogo com 101 entradas distintas, agrupadas por performance, privacidade, rede, armazenamento, serviços, inicialização, gaming, diagnóstico e segurança.
 - [x] Teste automatizado de quantidade, unicidade e descrição do catálogo.
-- [x] Actions aprovado no commit `b0e42e7`: restore, testes, publish e ZIP em [50866964085](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50866964085).
+- [x] Actions aprovado no commit `30b02b9`: restore, testes, publish e ZIP em [50872928687](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50872928687).
 
 ## Ainda parcial ou não concluído
 

@@ -8,14 +8,14 @@ A fundação implementa coleta real via WMI de sistema operacional, build, fabri
 
 A interface principal agora possui navegação funcional para Dashboard, PC Smart Optimizer, DAK Game Optimizer, Biblioteca, Catálogo e Histórico. O PC Smart consolida hardware, performance, processos e armazenamento em recomendações individualizadas. O Game Optimizer detecta processos/Steam, mantém perfis JSON, suporta prioridade Normal/AboveNormal/High em sessão confirmada, registra o estado anterior e fornece `LaunchAndOptimize`/`MonitorAndRestoreAsync` para restauração ao encerrar.
 
-O catálogo contém **101 entradas distintas e auditáveis**, agrupadas por performance, privacidade, rede, armazenamento, serviços, inicialização, gaming, diagnóstico e segurança. O catálogo não mascara limitações: cada item informa se é diagnóstico, infraestrutura ou possui executor conectado. A transparência do Windows, rede, limpeza aprovada, WinGet, Gaming Boost limitado e restauração registrada permanecem protegidos por confirmação e backup quando aplicável.
+O catálogo contém **101 entradas distintas e auditáveis**, agrupadas por performance, privacidade, rede, armazenamento, serviços, inicialização, gaming, diagnóstico e segurança. Cada item é classificado como somente leitura, executor disponível, parcial ou planejado. A transparência do Windows, rede, limpeza aprovada, WinGet, Gaming Boost limitado e restauração registrada permanecem protegidos por confirmação e backup quando aplicável.
 
 ## Matriz de conclusão
 
 - **Caveira 3D:** procedural 3D em canvas/WebView2, com animação e estados de risco; ainda não é um modelo WebGL/Three.js importado.
 - **Catálogo de 80 ajustes:** catálogo expandido para 101 entradas distintas, com teste de quantidade e unicidade; nem todos os 101 itens possuem executor de alteração.
 - **PC Smart Optimizer:** integrado à interface e validado em build/testes; recomendações são baseadas em hardware e medições reais.
-- **Game Optimizer:** integrado à interface; detecção Steam/processos, perfis, inicialização confirmada, prioridade segura e restauração monitorada foram adicionados.
+- **Game Optimizer:** integrado à interface; permite selecionar jogos detectados, adicionar executáveis manualmente, salvar/editar perfis, escolher prioridade, iniciar com confirmação, monitorar a sessão e restaurar pelo encerramento ou pelo histórico.
 - **Debloat:** parcial; inventário Appx e proteção de pacotes essenciais existem, mas remoção em lote e restauração completa ainda não são declaradas.
 - **Gerenciamento de serviços:** parcial; inventário, proteção e snapshots existem, mas a UI e a cobertura integral de operações ainda não estão concluídas.
 - **Telemetria e privacidade:** diagnóstico com detecção de suporte e risco; alterações opt-in e cobertura ampla ainda estão em evolução.
@@ -26,8 +26,8 @@ O catálogo contém **101 entradas distintas e auditáveis**, agrupadas por perf
 
 - Commit da integração: `aab0cbf`.
 - Actions aprovado para interface e sessões: [50866629945](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50866629945).
-- Commit do catálogo: `b0e42e7`.
-- Actions aprovado para catálogo, testes e ZIP: [50866964085](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50866964085).
+- Fluxos operacionais corrigidos no commit `30b02b9`.
+- Actions final aprovado: [50872928687](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50872928687).
 - Build: no Windows 11 com .NET SDK 10.x, execute `BUILD_DAK.bat`. O workflow restaura, testa, publica e gera `DAK-Optimizer-win-x64.zip`.
 
-A Release de build validada `build-0051cf8` não deve ser confundida com uma Release final `v1.0.0`.
+A Release beta correspondente ao ZIP validado está em [beta-30b02b9](https://github.com/D4RK-GROUP/DAKOptimizer/releases/tag/beta-30b02b9); ela não deve ser confundida com uma Release final `v1.0.0`.
