@@ -1,0 +1,1 @@
+using DAKOptimizer.Tweaks; using Xunit; namespace DAKOptimizer.Tests; public class SmokeTests{[Fact]public void CatalogIsDocumented(){var c=new TweakCatalog();Assert.NotEmpty(c.All);Assert.All(c.All,x=>Assert.False(string.IsNullOrWhiteSpace(x.Id)));}}

@@ -1,0 +1,1 @@
+$ErrorActionPreference="Stop"; dotnet restore .\DAKOptimizer.sln; dotnet test .\DAKOptimizer.sln -c Release --no-restore; dotnet publish .\src\DAKOptimizer.App\DAKOptimizer.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\artifacts\publish\win-x64

@@ -1,0 +1,3 @@
+using System.Management; using System.Runtime.InteropServices; using DAKOptimizer.Core;
+namespace DAKOptimizer.Diagnostics;
+public sealed class SystemProbe : ISystemProbe { public SystemSnapshot Collect(){double mem=0; try{using var q=new ManagementObjectSearcher("SELECT TotalVisibleMemorySize FROM Win32_OperatingSystem"); foreach(ManagementObject o in q.Get()) mem=Convert.ToDouble(o["TotalVisibleMemorySize"])/1024/1024;}catch{} return new(RuntimeInformation.OSDescription,RuntimeInformation.OSArchitecture.ToString(),Environment.MachineName,Environment.ProcessorCount,Math.Round(mem,2),"Não identificado",DateTime.UtcNow); } }
