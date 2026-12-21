@@ -42,4 +42,13 @@ public sealed class RamAndCatalogTests
         Assert.DoesNotContain(assessments, x => x.Definition.Id == "privacy.ad-id" && x.CanApply);
         Assert.All(assessments.Where(x => !x.CanApply), x => Assert.False(x.Definition.Id == "performance.transparency" && x.Supported));
     }
+
+    [Fact]
+    public void CatalogContainsAtLeastEightyDistinctAuditableEntries()
+    {
+        var entries = new TweakCatalog().All;
+        Assert.True(entries.Count >= 80);
+        Assert.Equal(entries.Count, entries.Select(x => x.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(entries, x => Assert.False(string.IsNullOrWhiteSpace(x.Description)));
+    }
 }
