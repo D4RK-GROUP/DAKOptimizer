@@ -179,7 +179,12 @@ public partial class MainWindow : Window
         {
             var panel = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
             panel.Children.Add(new TextBlock { Text = $"{record.Timestamp.ToLocalTime():G} | {record.Module} | {record.Description}\nAntes: {record.Before} | Depois: {record.After}\nRestaurável: {(record.Reversible ? "sim" : "não")} | ID: {record.Id}", TextWrapping = TextWrapping.Wrap });
-            if (record.Reversible) panel.Children.Add(new Button { Content = "RESTAURAR ESTA ALTERAÇÃO", Tag = record, Click = RestoreRecord_Click, Padding = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 5, 0, 0) });
+            if (record.Reversible)
+            {
+                var restoreButton = new Button { Content = "RESTAURAR ESTA ALTERAÇÃO", Tag = record, Padding = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 5, 0, 0) };
+                restoreButton.Click += RestoreRecord_Click;
+                panel.Children.Add(restoreButton);
+            }
             HistoryList.Items.Add(panel);
         }
     }
