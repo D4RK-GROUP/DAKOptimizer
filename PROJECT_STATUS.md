@@ -1,0 +1,25 @@
+# DAK Optimizer — Status oficial do projeto
+
+Este arquivo é a referência oficial do estado do projeto. Toda funcionalidade considerada implementada deve existir no código deste repositório, possuir testes compatíveis e ser validada pelo GitHub Actions.
+
+## Ainda não concluído
+
+- [ ] Release `DAK Optimizer v1.0.0` publicada
+- [ ] Caveira 3D animada com rotação, partículas, scanner, glitch e estados SAFE/CAUTION/DANGER
+- [ ] Catálogo completo com pelo menos 80 otimizações reais, documentadas e testáveis
+- [ ] Debloat funcional com desinstalação individual, em lote e restauração quando confiável
+- [ ] Gerenciamento completo e seguro de serviços do Windows
+- [ ] Sistema completo de backup, histórico e restauração individual, por categoria e geral
+
+## Base já validada
+
+- [x] Repositório público e workflow do GitHub Actions
+- [x] Build Windows x64 self-contained
+- [x] Diagnóstico WMI inicial de Windows e hardware
+- [x] Histórico persistente de operações
+- [x] Armazenamento inicial de backups JSON
+- [x] Testes automatizados de persistência
+
+## Regra de atualização
+
+Cada alteração deve ser commitada e enviada para `main`. A Release `v1.0.0` só poderá ser criada quando todos os itens obrigatórios estiverem implementados, testados em runner Windows e documentados. Nenhum botão ou módulo deve ser apresentado como funcional se ainda for apenas uma demonstração.
