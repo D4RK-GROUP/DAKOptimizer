@@ -12,7 +12,15 @@ public sealed class WindowsTweakExecutor
     {
         ["performance.transparency"] = new("performance.transparency", @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", "Transparência do Windows", "Performance"),
         ["performance.game-mode"] = new("performance.game-mode", @"Software\Microsoft\GameBar", "AutoGameModeEnabled", "Game Mode do Windows", "Gaming"),
-        ["privacy.ad-id"] = new("privacy.ad-id", @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", "ID de publicidade do usuário", "Privacy")
+        ["performance.animations"] = new("performance.animations", @"Control Panel\Desktop\WindowMetrics", "MinAnimate", "Animações de janelas", "Performance"),
+        ["performance.background-apps"] = new("performance.background-apps", @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", "Aplicativos em segundo plano", "Performance"),
+        ["performance.game-bar"] = new("performance.game-bar", @"Software\Microsoft\GameBar", "UseNexusForGameBar", "Game Bar do Windows", "Gaming"),
+        ["gaming.capture-overlays"] = new("gaming.capture-overlays", @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", "Captura e overlays de jogos", "Gaming"),
+        ["privacy.ad-id"] = new("privacy.ad-id", @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", "ID de publicidade do usuário", "Privacy"),
+        ["privacy.activity-history"] = new("privacy.activity-history", @"Software\Microsoft\Windows\CurrentVersion\ActivityFeed", "PublishUserActivities", "Publicação do histórico de atividades", "Privacy"),
+        ["privacy.feedback"] = new("privacy.feedback", @"Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", "Solicitações de feedback do Windows", "Privacy"),
+        ["privacy.tailored-experiences"] = new("privacy.tailored-experiences", @"Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", "Experiências personalizadas", "Privacy"),
+        ["privacy.cloud-content"] = new("privacy.cloud-content", @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338388Enabled", "Conteúdo sugerido do Windows", "Privacy")
     };
 
     private readonly BackupStore _backups;
@@ -45,6 +53,9 @@ public sealed class WindowsTweakExecutor
         var backup = _backups.Save($"tweak-{id}", before);
         using (var key = Registry.CurrentUser.CreateSubKey(operation.Path)) key.SetValue(operation.ValueName, enabled ? 1 : 0, RegistryValueKind.DWord);
         var after = Read(id);
+        var expected = enabled ? "1" : "0";
+        if (!after.Exists || !string.Equals(after.Value, expected, StringComparison.Ordinal))
+            throw new InvalidOperationException($"O Windows não confirmou a alteração de '{operation.Description}'.");
         var record = new ChangeRecord(Guid.NewGuid().ToString("N"), operation.Module, operation.Description, before.Value ?? "(ausente)", after.Value ?? "(ausente)", true, DateTimeOffset.UtcNow, backup);
         _journal.Record(record);
         return record;

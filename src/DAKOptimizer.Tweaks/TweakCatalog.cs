@@ -143,7 +143,7 @@ public sealed class TweakCatalog
             var state = registry.ReadTransparency();
             return new(definition, OperatingSystem.IsWindows(), state.Exists ? $"configurado: {state.Value}" : "não configurado", "Registro HKCU disponível para leitura", OperatingSystem.IsWindows());
         }
-        if (definition.Id is "performance.game-mode" or "privacy.ad-id")
+        if (definition.Id is "performance.game-mode" or "privacy.ad-id" or "performance.animations" or "performance.background-apps" or "performance.game-bar" or "gaming.capture-overlays" or "privacy.activity-history" or "privacy.feedback" or "privacy.tailored-experiences" or "privacy.cloud-content")
             return new(definition, OperatingSystem.IsWindows(), "preferência HKCU detectável", "executor Windows mapeado, com backup e restauração condicionada", OperatingSystem.IsWindows());
         if (definition.Id is "gaming.process-priority" or "gaming.launch-profile")
             return new(definition, OperatingSystem.IsWindows(), "executor disponível na sessão Game Optimizer", "prioridade/processo são capturados antes da alteração", OperatingSystem.IsWindows());
