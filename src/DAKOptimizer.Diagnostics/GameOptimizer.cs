@@ -98,7 +98,7 @@ public sealed class GameOptimizer
     }
 
     public IReadOnlyList<GameCandidate> DetectManualExecutables(IEnumerable<string> executablePaths) =>
-        (executablePaths ?? throw new ArgumentNullException(nameof(executablePaths))).Where(File.Exists).Select(path => new(Path.GetFileNameWithoutExtension(path), Path.GetFileNameWithoutExtension(path), Path.GetFullPath(path), "manual", false, null)).ToArray();
+        (executablePaths ?? throw new ArgumentNullException(nameof(executablePaths))).Where(File.Exists).Select(path => new GameCandidate(Path.GetFileNameWithoutExtension(path), Path.GetFileNameWithoutExtension(path), Path.GetFullPath(path), "manual", false, null)).ToArray();
 
     /// <summary>Inspeciona appmanifest e diretórios comuns; não inicia processos nem altera arquivos.</summary>
     public IReadOnlyList<GameCandidate> DetectSteamGames(IEnumerable<string>? steamRoots = null)
