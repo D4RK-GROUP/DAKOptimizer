@@ -1,0 +1,10 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><style>html,body{margin:0;background:#090c10;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d');let w,h,t=0,risk='#38f2a0';
+function resize(){w=c.width=innerWidth*devicePixelRatio;h=c.height=innerHeight*devicePixelRatio;x.scale(devicePixelRatio,devicePixelRatio)}addEventListener('resize',resize);resize();
+const pts=[];function add(x,y,z,kind='bone'){pts.push({x,y,z,kind})}
+for(let i=0;i<900;i++){let a=Math.random()*Math.PI*2,b=Math.acos(2*Math.random()-1),rad=1+(.12*Math.random());let px=Math.sin(b)*Math.cos(a)*rad,py=Math.cos(b)*rad*1.1,pz=Math.sin(b)*Math.sin(a)*rad; if(py<-.25)py*=.7;add(px,py,pz)}
+for(let i=0;i<180;i++){let a=Math.random()*Math.PI*2;add(Math.cos(a)*.62,-.75,Math.sin(a)*.38,'jaw')}for(let row=0;row<2;row++)for(let i=0;i<8;i++)add(-.42+i*.12,-.86-row*.12,.42,'tooth');
+for(let i=0;i<120;i++){let a=Math.random()*Math.PI*2;add(Math.cos(a)*.28-.42,Math.sin(a)*.22+.18,.94,'eye');add(Math.cos(a)*.28+.42,Math.sin(a)*.22+.18,.94,'eye')}
+function draw(){let W=innerWidth,H=innerHeight;x.clearRect(0,0,W,H);t+=.012;let sy=Math.sin(t),cy=Math.cos(t);for(const p of pts){let X=p.x*cy-p.z*sy,Z=p.x*sy+p.z*cy+3.2,Y=p.y;let q=150/Z,px=W/2+X*q,py=H/2+Y*q;let size=Math.max(1,3.8/Z),col=p.kind==='eye'?'#fff':risk;x.globalAlpha=Math.min(1,1.8/Z);x.fillStyle=col;x.shadowBlur=10;x.shadowColor=risk;x.fillRect(px,py,size,size)}x.shadowBlur=0;x.globalAlpha=.35;x.strokeStyle=risk;x.beginPath();x.moveTo(0,H*.22+Math.sin(t)*8);x.lineTo(W,H*.22+Math.sin(t)*8);x.stroke();requestAnimationFrame(draw)}draw();
+addEventListener('message',e=>{if(e.data?.risk==='SAFE')risk='#38f2a0';if(e.data?.risk==='CAUTION')risk='#ffc857';if(e.data?.risk==='DANGER')risk='#ff4d6d'});
+</script></html>

@@ -2,7 +2,7 @@ using System.Windows; using System.Windows.Controls; using DAKOptimizer.Core.Rec
 public partial class MainWindow:Window
 {
  readonly SystemProbe probe=new(); readonly TweakCatalog catalog=new(); readonly SecurityAndStorage security=new(); readonly IntelligentRamDiagnostics ram=new(); readonly RegistryTweakEngine tweakEngine=new(new BackupStore(),new ChangeJournal());
- public MainWindow(){InitializeComponent();Refresh();}
+ public MainWindow(){InitializeComponent();Loaded+=async (_,_)=>await LoadSkullAsync();Refresh();} async System.Threading.Tasks.Task LoadSkullAsync(){try{await SkullView.EnsureCoreWebView2Async();var path=System.IO.Path.Combine(AppContext.BaseDirectory,"assets","skull","skull.html");SkullView.Source=new Uri(path);}catch{}}
  void Refresh()
  {
   var s=probe.Collect(); var tpm=security.Tpm(); var boot=security.SecureBoot(); var diagnosis=ram.Collect();
