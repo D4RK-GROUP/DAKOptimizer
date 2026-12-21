@@ -32,7 +32,7 @@ public partial class MainWindow : Window
     private readonly RegistryTweakEngine _tweakEngine;
     private readonly WindowsTweakExecutor _windowsTweakExecutor;
     private readonly NetworkOptimizer _networkOptimizer;
-    private readonly GeminiDiagnosticClient _gemini = new();
+    private GeminiDiagnosticClient _gemini;
     private readonly GameOptimizer _gameOptimizer;
     private readonly GameProfileStore _profiles;
     private GameCandidate? _selectedGame;
@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         _tweakEngine = new RegistryTweakEngine(_backups, _journal);
         _windowsTweakExecutor = new WindowsTweakExecutor(_backups, _journal);
         _networkOptimizer = new NetworkOptimizer(journal: _journal);
+        _gemini = new GeminiDiagnosticClient(apiKey: GeminiSettingsStore.Load());
         _gameOptimizer = new GameOptimizer(_journal, _backups);
         _profiles = new GameProfileStore(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DAKOptimizer", "profiles"));
         CatalogCategoryBox.Items.Add("Todas as categorias");
@@ -193,6 +194,47 @@ public partial class MainWindow : Window
             AiText.Text = result;
         }
         catch (Exception ex) { AiText.Text = $"IA indisponível: {ex.Message}"; }
+    }
+
+    private void SaveGeminiKey_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var key = GeminiKeyBox.Password.Trim();
+            if (string.IsNullOrWhiteSpace(key)) { GeminiSettingsText.Text = "Digite uma chave antes de salvar."; return; }
+            GeminiSettingsStore.Save(key);
+            _gemini = new GeminiDiagnosticClient(apiKey: key);
+            GeminiSettingsText.Text = "Chave salva protegida pelo Windows. A IA está pronta para uso.";
+            GeminiKeyBox.Clear();
+        }
+        catch (Exception ex) { GeminiSettingsText.Text = $"Não foi possível salvar a chave: {ex.Message}"; }
+    }
+
+    private void ClearGeminiKey_Click(object sender, RoutedEventArgs e)
+    {
+        GeminiSettingsStore.Clear();
+        _gemini = new GeminiDiagnosticClient();
+        GeminiSettingsText.Text = "Chave removida deste computador.";
+    }
+
+    private void ApplyTheme_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            SetBrush("Bg", ThemeBgBox.Text, false); SetBrush("Sidebar", ThemeSidebarBox.Text, false); SetBrush("Accent", ThemeAccentBox.Text, false); SetBrush("Neon", ThemeNeonBox.Text, false);
+            var glass = GlassModeBox.IsChecked == true;
+            SetBrush("Panel", ThemePanelBox.Text, glass); SetBrush("PanelRaised", ThemePanelBox.Text, glass);
+            ThemeStatusText.Text = glass ? "Tema Liquid Glass aplicado." : "Tema personalizado aplicado.";
+        }
+        catch (Exception ex) { ThemeStatusText.Text = $"Cor inválida. Use #RRGGBB ou #AARRGGBB: {ex.Message}"; }
+    }
+
+    private static void SetBrush(string key, string text, bool glass)
+    {
+        var color = (Color)ColorConverter.ConvertFromString(text.Trim());
+        if (glass && (key is "Panel" or "PanelRaised")) color.A = 205;
+        if (Application.Current.Resources[key] is SolidColorBrush brush) brush.Color = color;
+        else Application.Current.Resources[key] = new SolidColorBrush(color);
     }
 
     private static void OpenTaskManager()
