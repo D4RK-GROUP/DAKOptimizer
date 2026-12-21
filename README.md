@@ -8,6 +8,8 @@ A fundação implementa coleta real via WMI de sistema operacional, build, fabri
 
 A interface principal agora possui navegação funcional para Dashboard, PC Smart Optimizer, DAK Game Optimizer, Biblioteca, Catálogo e Histórico. O PC Smart consolida hardware, performance, processos e armazenamento em recomendações individualizadas. O Game Optimizer detecta processos/Steam, mantém perfis JSON, suporta prioridade Normal/AboveNormal/High em sessão confirmada, registra o estado anterior e fornece `LaunchAndOptimize`/`MonitorAndRestoreAsync` para restauração ao encerrar.
 
+O PC Smart também possui uma ação de **otimização segura** que ativa Game Mode, desativa transparência e desativa o ID de publicidade, sempre com confirmação, backup e histórico. Recomendações de pressão de CPU/RAM oferecem acesso ao Gerenciador de Tarefas em vez de fingir uma otimização automática. A biblioteca de jogos extrai o ícone nativo do executável quando o caminho está disponível. Para análise textual opcional por Gemini, configure `GEMINI_API_KEY` no ambiente do Windows; o modelo e endpoint podem ser alterados com `DAK_GEMINI_MODEL` e `DAK_GEMINI_ENDPOINT`. A IA só analisa e explica: não aplica ajustes.
+
 O catálogo contém **101 entradas distintas e auditáveis**, agrupadas por performance, privacidade, rede, armazenamento, serviços, inicialização, gaming, diagnóstico e segurança. Cada item é classificado como somente leitura, executor disponível, parcial ou planejado. A interface agora oferece ação real, confirmação, backup, verificação e restauração condicionada para Transparência, Game Mode e ID de publicidade via preferências HKCU; também oferece limpeza real do cache DNS, explicitamente marcada como não restaurável.
 
 ## Matriz de conclusão

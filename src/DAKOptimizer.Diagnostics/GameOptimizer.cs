@@ -154,7 +154,7 @@ public sealed class GameOptimizer
         if (!changed) return new(string.Empty, game, profile, DateTimeOffset.UtcNow, false, null);
         var sessionId = Guid.NewGuid().ToString("N");
         var backup = _backups.Save(sessionId, state);
-        _journal.Record(new(sessionId, ModuleName, $"Sessão temporária: {game.Name}", state.PreviousPriority, "AboveNormal", true, DateTimeOffset.UtcNow, backup));
+        _journal.Record(new(sessionId, ModuleName, $"Sessão temporária: {game.Name}", state.PreviousPriority, profile.Priority.ToString(), true, DateTimeOffset.UtcNow, backup));
         _sessions[sessionId] = state;
         return new(sessionId, game, profile, DateTimeOffset.UtcNow, true, sessionId);
     }

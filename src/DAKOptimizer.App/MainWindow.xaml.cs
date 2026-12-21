@@ -1,7 +1,11 @@
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
+using DrawingIcon = System.Drawing.Icon;
 using DAKOptimizer.Core.Recovery;
 using DAKOptimizer.Diagnostics;
 using DAKOptimizer.Tweaks;
@@ -22,6 +26,7 @@ public partial class MainWindow : Window
     private readonly RegistryTweakEngine _tweakEngine;
     private readonly WindowsTweakExecutor _windowsTweakExecutor;
     private readonly NetworkOptimizer _networkOptimizer;
+    private readonly GeminiDiagnosticClient _gemini = new();
     private readonly GameOptimizer _gameOptimizer;
     private readonly GameProfileStore _profiles;
     private GameCandidate? _selectedGame;
@@ -143,11 +148,51 @@ public partial class MainWindow : Window
             foreach (var item in recommendations)
             {
                 var detail = $"[{item.Risk.ToString().ToUpperInvariant()}] {item.Title}\n{item.Explanation}\nBenefício: {item.Benefit}\nImpacto: {item.Impact}\nEvidência: {string.Join("; ", item.Evidence.DefaultIfEmpty("nenhuma evidência adicional"))}\nAção: {(item.RequiresConfirmation ? "informativa ou exige confirmação" : "somente informativa")}";
-                SmartList.Items.Add(new TextBlock { Text = detail, Margin = new Thickness(0, 8, 0, 8), TextWrapping = TextWrapping.Wrap });
+                var card = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
+                card.Children.Add(new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap });
+                if (item.RequiresConfirmation && item.Id is "memory-pressure" or "cpu-pressure")
+                {
+                    var action = new Button { Content = "ABRIR GERENCIADOR DE TAREFAS", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 5, 0, 0) };
+                    action.Click += (_, _) => OpenTaskManager();
+                    card.Children.Add(action);
+                }
+                SmartList.Items.Add(card);
                 if (DashboardRecommendationList.Items.Count < 3) DashboardRecommendationList.Items.Add(new TextBlock { Text = $"{item.Title}\n{item.Explanation}\nEstado: {(item.RequiresConfirmation ? "requer confirmação ou é informativa" : "somente informativa")}", Margin = new Thickness(0, 7, 0, 7), TextWrapping = TextWrapping.Wrap });
             }
         }
         catch (Exception ex) { SmartSummary.Text = $"A análise não pôde ser concluída: {ex.Message}"; DashboardRecommendationList.Items.Clear(); DashboardRecommendationList.Items.Add(new TextBlock { Text = "Não foi possível obter recomendações nesta coleta.", Foreground = (System.Windows.Media.Brush)FindResource("Warning") }); }
+    }
+
+    private void ApplySafeOptimization_Click(object sender, RoutedEventArgs e)
+    {
+        if (!OperatingSystem.IsWindows()) { SmartSummary.Text = "A otimização segura requer Windows."; return; }
+        if (MessageBox.Show("Aplicar otimização segura?\n\n• Ativar Game Mode\n• Desativar transparência\n• Desativar ID de publicidade\n\nCada alteração terá backup e poderá ser restaurada pelo histórico.", "Confirmar otimização segura", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        var results = new List<string>();
+        foreach (var (id, enabled) in new[] { ("performance.game-mode", true), ("performance.transparency", false), ("privacy.ad-id", false) })
+        {
+            try { _windowsTweakExecutor.Apply(id, enabled, true); results.Add(id + ": aplicado"); }
+            catch (Exception ex) { results.Add(id + ": falhou (" + ex.Message + ")"); }
+        }
+        SmartSummary.Text += "\n\nOTIMIZAÇÃO EXECUTADA:\n" + string.Join("\n", results);
+        RefreshHistory();
+        RefreshCatalogView();
+    }
+
+    private async void AskGemini_Click(object sender, RoutedEventArgs e)
+    {
+        AiText.Text = "Consultando Gemini...";
+        try
+        {
+            var result = await _gemini.AnalyzeAsync(SmartSummary.Text + "\n\n" + string.Join("\n", SmartList.Items.OfType<FrameworkElement>().Select(x => x.ToString())));
+            AiText.Text = result;
+        }
+        catch (Exception ex) { AiText.Text = $"IA indisponível: {ex.Message}"; }
+    }
+
+    private static void OpenTaskManager()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); }
+        catch { }
     }
 
     private void ScanGames_Click(object sender, RoutedEventArgs e) => ScanGames();
@@ -166,11 +211,29 @@ public partial class MainWindow : Window
             {
                 var text = $"{game.Name}\nID: {game.Id} | Origem: {game.Source}\nExecutável: {game.ExecutablePath ?? "indisponível"} | Processo: {(game.ProcessId?.ToString() ?? "não iniciado")}";
                 GameList.Items.Add(game);
-                LibraryList.Items.Add(new TextBlock { Text = text, Margin = new Thickness(0, 6, 0, 6), TextWrapping = TextWrapping.Wrap });
+                var row = new DockPanel { Margin = new Thickness(0, 8, 0, 8), LastChildFill = true };
+                var icon = ExtractExecutableIcon(game.ExecutablePath);
+                if (icon is not null) row.Children.Add(new Image { Source = icon, Width = 42, Height = 42, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Top });
+                row.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+                LibraryList.Items.Add(row);
             }
             if (all.Length == 0) LibraryList.Items.Add(new TextBlock { Text = "Nenhum jogo detectado. Use 'Adicionar executável' para cadastrar um jogo manualmente.", Foreground = (System.Windows.Media.Brush)FindResource("Muted"), Margin = new Thickness(0, 8, 0, 8), TextWrapping = TextWrapping.Wrap });
         }
         catch (Exception ex) { GameStatus.Text = $"A detecção não pôde ser concluída: {ex.Message}"; }
+    }
+
+    private static ImageSource? ExtractExecutableIcon(string? executablePath)
+    {
+        if (!OperatingSystem.IsWindows() || string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath)) return null;
+        try
+        {
+            using var icon = DrawingIcon.ExtractAssociatedIcon(executablePath);
+            if (icon is null) return null;
+            var source = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(42, 42));
+            source.Freeze();
+            return source;
+        }
+        catch { return null; }
     }
 
     private void AddGame_Click(object sender, RoutedEventArgs e)
@@ -209,6 +272,25 @@ public partial class MainWindow : Window
         if (profile is null) { GameStatus.Text = "Selecione um jogo e confirme o perfil."; return; }
         _profiles.Save(profile);
         GameStatus.Text = $"Perfil salvo para {profile.DisplayName}. Nenhuma alteração foi aplicada.";
+    }
+
+    private void ApplyGameNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedGame is null || !_selectedGame.IsRunning || !_selectedGame.ProcessId.HasValue)
+        {
+            GameStatus.Text = "Selecione um jogo que esteja em execução. Use 'Escanear jogos' para atualizar a lista.";
+            return;
+        }
+        var profile = ReadProfileFromForm();
+        if (profile is null) return;
+        if (MessageBox.Show($"Aplicar prioridade {profile.Priority} temporariamente em {profile.DisplayName}? A prioridade será restaurada pelo histórico.", "Confirmar otimização do jogo", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        try
+        {
+            var session = _gameOptimizer.ApplyTemporary(_selectedGame, profile, true);
+            GameStatus.Text = session.Changed ? $"Prioridade aplicada ao processo {session.Game.Name}. Restaure pelo histórico após terminar." : "Nenhuma alteração foi aplicada; confirme que a prioridade temporária está habilitada.";
+            RefreshHistory();
+        }
+        catch (Exception ex) { GameStatus.Text = $"Falha ao aplicar prioridade: {ex.Message}"; }
     }
 
     private async void StartGame_Click(object sender, RoutedEventArgs e)
