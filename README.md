@@ -23,3 +23,5 @@ O projeto ainda não deve ser tratado como v1.0.0. O instalador não oferece rol
 ## Build
 
 No Windows 11 com .NET SDK 10.x, execute `BUILD_DAK.bat`. O GitHub Actions restaura, testa, publica e gera `DAK-Optimizer-win-x64.zip`.
+
+O inventário de tarefas agendadas e os detalhes ampliados do Windows foram adicionados ao diagnóstico. Eles são somente leitura até que exista uma política de alteração e restauração verificável.
