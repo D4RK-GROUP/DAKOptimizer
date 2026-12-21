@@ -3,7 +3,20 @@ using DAKOptimizer.Core;
 
 namespace DAKOptimizer.Tweaks;
 
-public sealed record TweakAssessment(TweakDefinition Definition, bool Supported, string CurrentState, string Detection, bool CanApply);
+public enum TweakCapability { ReadOnly, ExecutorAvailable, Partial, Planned }
+
+public sealed record TweakAssessment(TweakDefinition Definition, bool Supported, string CurrentState, string Detection, bool CanApply)
+{
+    public TweakCapability Capability => CanApply
+        ? TweakCapability.ExecutorAvailable
+        : Definition.Id is "gaming.boost-temporary" or "privacy.telemetry-diagnosis" or "services.inventory" or "apps.appx-inventory"
+            ? TweakCapability.Partial
+            : Definition.Id.StartsWith("diagnostics.", StringComparison.OrdinalIgnoreCase)
+              || Definition.Id.StartsWith("security.", StringComparison.OrdinalIgnoreCase)
+              || Definition.Id is "startup.inventory" or "startup.scheduled-tasks" or "network.adapters" or "network.connectivity"
+                ? TweakCapability.ReadOnly
+                : TweakCapability.Planned;
+}
 
 /// <summary>Catálogo declarativo de ajustes. Cada item é auditável; só itens com executor seguro são marcados como aplicáveis.</summary>
 public sealed class TweakCatalog
@@ -130,8 +143,8 @@ public sealed class TweakCatalog
             var state = registry.ReadTransparency();
             return new(definition, OperatingSystem.IsWindows(), state.Exists ? $"configurado: {state.Value}" : "não configurado", "Registro HKCU disponível para leitura", OperatingSystem.IsWindows());
         }
-        if (definition.Id == "gaming.process-priority")
-            return new(definition, OperatingSystem.IsWindows(), "executor disponível na sessão Game Optimizer", "prioridade capturada antes da alteração", OperatingSystem.IsWindows());
+        if (definition.Id is "gaming.process-priority" or "gaming.launch-profile")
+            return new(definition, OperatingSystem.IsWindows(), "executor disponível na sessão Game Optimizer", "prioridade/processo são capturados antes da alteração", OperatingSystem.IsWindows());
         if (definition.Id == "gaming.launch-profile")
             return new(definition, OperatingSystem.IsWindows(), "executor disponível sob confirmação", "processo é monitorado até o encerramento", OperatingSystem.IsWindows());
         if (definition.Id is "security.tpm-readonly" or "security.secure-boot")

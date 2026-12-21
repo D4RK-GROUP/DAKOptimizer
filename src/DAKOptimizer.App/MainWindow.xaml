@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="DAK OPTIMIZER" Width="1240" Height="820" MinWidth="1000" MinHeight="680"
+        Title="DAK OPTIMIZER" Width="1240" Height="820" MinWidth="1000" MinHeight="680" Closing="Window_Closing"
         Background="{StaticResource Bg}" Foreground="{StaticResource Text}">
     <Grid Margin="18">
         <Grid.ColumnDefinitions>
@@ -47,14 +47,20 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
                     <TextBlock Text="DAK GAME OPTIMIZER" FontSize="24" FontFamily="Consolas" Foreground="{StaticResource Neon}"/>
                     <TextBlock Text="Perfis temporários, prioridade segura e restauração registrada. Não manipula memória nem anticheat." Margin="0,8,0,18" TextWrapping="Wrap"/>
-                    <StackPanel Orientation="Horizontal"><Button Content="ESCANEAR JOGOS" Click="ScanGames_Click" Padding="12,8" Margin="0,0,8,0"/><Button Content="ATUALIZAR PROCESSOS" Click="ScanGames_Click" Padding="12,8"/></StackPanel>
+                    <StackPanel Orientation="Horizontal"><Button Content="ESCANEAR JOGOS" Click="ScanGames_Click" Padding="12,8" Margin="0,0,8,0"/><Button Content="ADICIONAR EXECUTÁVEL" Click="AddGame_Click" Padding="12,8" Margin="0,0,8,0"/><Button Content="ATUALIZAR PROCESSOS" Click="ScanGames_Click" Padding="12,8"/></StackPanel>
+                    <Border Background="{StaticResource Panel}" Padding="12" Margin="0,14,0,0"><StackPanel>
+                        <TextBlock Text="PERFIL DO JOGO SELECIONADO" Foreground="{StaticResource Neon}"/>
+                        <TextBlock x:Name="SelectedGameText" Margin="0,8,0,8" TextWrapping="Wrap"/>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="Nome: " VerticalAlignment="Center"/><TextBox x:Name="ProfileNameBox" Width="180" Margin="4,0,12,0"/><CheckBox x:Name="PreferPriorityBox" Content="Aplicar prioridade temporária" VerticalAlignment="Center" Margin="0,0,12,0"/><ComboBox x:Name="PriorityCombo" Width="125" SelectedIndex="1"><ComboBoxItem Content="Normal"/><ComboBoxItem Content="AboveNormal"/><ComboBoxItem Content="High"/></ComboBox></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Button Content="SALVAR PERFIL" Click="SaveProfile_Click" Padding="10,6" Margin="0,0,8,0"/><Button Content="INICIAR E OTIMIZAR" Click="StartGame_Click" Padding="10,6"/></StackPanel>
+                    </StackPanel></Border>
                     <TextBlock x:Name="GameStatus" Margin="0,15" FontFamily="Consolas" TextWrapping="Wrap"/>
-                    <ItemsControl x:Name="GameList"/>
+                    <ListBox x:Name="GameList" SelectionChanged="GameList_SelectionChanged" Margin="0,8" Background="{StaticResource Panel}" BorderThickness="0" DisplayMemberPath="Name"/>
                 </StackPanel></ScrollViewer>
             </TabItem>
             <TabItem Header="Biblioteca"><ScrollViewer><StackPanel><TextBlock Text="BIBLIOTECA DE JOGOS" FontSize="24" FontFamily="Consolas" Foreground="{StaticResource Neon}"/><TextBlock Text="Jogos Steam e executáveis detectados aparecem aqui; a detecção é somente leitura." Margin="0,8,0,18"/><ItemsControl x:Name="LibraryList"/></StackPanel></ScrollViewer></TabItem>
             <TabItem Header="Catalogo"><ScrollViewer><StackPanel><TextBlock Text="CATALOGO DE AJUSTES" FontSize="24" FontFamily="Consolas" Foreground="{StaticResource Neon}"/><TextBlock Text="Cada item informa suporte, evidência e se possui executor seguro. Ajustes exigem confirmação e backup." Margin="0,8,0,18" TextWrapping="Wrap"/><ItemsControl x:Name="TweakList"/></StackPanel></ScrollViewer></TabItem>
-            <TabItem Header="Historico"><ScrollViewer><StackPanel><TextBlock Text="HISTORICO E RESTAURACAO" FontSize="24" FontFamily="Consolas" Foreground="{StaticResource Neon}"/><Button Content="ATUALIZAR HISTORICO" Click="RefreshHistory_Click" Padding="12,8" HorizontalAlignment="Left" Margin="0,12"/><ItemsControl x:Name="HistoryList"/></StackPanel></ScrollViewer></TabItem>
+            <TabItem Header="Historico"><ScrollViewer><StackPanel><TextBlock Text="HISTORICO E RESTAURACAO" FontSize="24" FontFamily="Consolas" Foreground="{StaticResource Neon}"/><TextBlock Text="Cada operação informa se há um restaurador real. A restauração exige confirmação e é verificada pelo módulo responsável." Margin="0,8" TextWrapping="Wrap"/><Button Content="ATUALIZAR HISTORICO" Click="RefreshHistory_Click" Padding="12,8" HorizontalAlignment="Left" Margin="0,12"/><ItemsControl x:Name="HistoryList"/></StackPanel></ScrollViewer></TabItem>
         </TabControl>
         <Border Grid.Column="2" Background="{StaticResource Panel}" Margin="20,0,0,0" Padding="14"><StackPanel><TextBlock Text="DIGITAL SENTINEL" Foreground="{StaticResource Neon}" FontSize="18"/><wv2:WebView2 x:Name="SkullView" Height="310" Margin="0,18,0,18"/><TextBlock x:Name="SentinelText" Foreground="{StaticResource Neon}" TextWrapping="Wrap"/></StackPanel></Border>
     </Grid>

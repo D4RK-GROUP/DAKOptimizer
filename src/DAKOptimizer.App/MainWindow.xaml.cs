@@ -1,5 +1,7 @@
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using Microsoft.Win32;
 using DAKOptimizer.Core.Recovery;
 using DAKOptimizer.Diagnostics;
 using DAKOptimizer.Tweaks;
@@ -19,12 +21,16 @@ public partial class MainWindow : Window
     private readonly BackupStore _backups = new();
     private readonly RegistryTweakEngine _tweakEngine;
     private readonly GameOptimizer _gameOptimizer;
+    private readonly GameProfileStore _profiles;
+    private GameCandidate? _selectedGame;
+    private GameLaunchResult? _activeLaunch;
 
     public MainWindow()
     {
         InitializeComponent();
         _tweakEngine = new RegistryTweakEngine(_backups, _journal);
         _gameOptimizer = new GameOptimizer(_journal, _backups);
+        _profiles = new GameProfileStore(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DAKOptimizer", "profiles"));
         Loaded += async (_, _) =>
         {
             await LoadSkullAsync();
@@ -34,18 +40,14 @@ public partial class MainWindow : Window
         };
     }
 
-    private async System.Threading.Tasks.Task LoadSkullAsync()
+    private async Task LoadSkullAsync()
     {
         try
         {
             await SkullView.EnsureCoreWebView2Async();
-            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "assets", "skull", "skull.html");
-            SkullView.Source = new Uri(path);
+            SkullView.Source = new Uri(System.IO.Path.Combine(AppContext.BaseDirectory, "assets", "skull", "skull.html"));
         }
-        catch
-        {
-            SentinelText.Text = "Caveira local indisponível nesta sessão; diagnóstico continua funcional.";
-        }
+        catch { SentinelText.Text = "Caveira local indisponível nesta sessão; diagnóstico continua funcional."; }
     }
 
     private void Refresh()
@@ -59,7 +61,7 @@ public partial class MainWindow : Window
         RamText.Text = $"RAM: {diagnosis.UsedPercent:0.0}% usada ({diagnosis.AvailableBytes / 1024d / 1024d / 1024d:0.00} GB disponíveis) | Estado: {diagnosis.Health}\nRecomendação: {diagnosis.Recommendations.FirstOrDefault()?.Detail}";
         TweakList.Items.Clear();
         foreach (var item in _catalog.AssessAll(_tweakEngine))
-            TweakList.Items.Add(new TextBlock { Text = $"[{item.Definition.Risk.ToString().ToUpperInvariant()}] {item.Definition.Name} — {(item.Supported ? item.CurrentState : "indisponível nesta plataforma")}; {item.Detection}. Aplicável: {(item.CanApply ? "sim, com confirmação e backup" : "não")}", Margin = new Thickness(0, 4, 0, 4), TextWrapping = TextWrapping.Wrap });
+            TweakList.Items.Add(new TextBlock { Text = $"[{item.Definition.Risk.ToString().ToUpperInvariant()}] {item.Definition.Name} — {item.Capability}; {(item.Supported ? item.CurrentState : "indisponível nesta plataforma")}; {item.Detection}. Aplicável: {(item.CanApply ? "sim, com confirmação e backup" : "não")}", Margin = new Thickness(0, 4, 0, 4), TextWrapping = TextWrapping.Wrap });
         SentinelText.Text = $"Diagnóstico: {diagnosis.Health.ToString().ToUpperInvariant()}\nTPM: {(tpm.Present ? "PRESENTE" : "NÃO CONFIRMADO")}\nSecure Boot: {(boot.Enabled is true ? "ATIVO" : boot.Enabled is false ? "INATIVO" : "NÃO CONFIRMADO")}\nNenhuma alteração aplicada nesta sessão.";
     }
 
@@ -75,12 +77,9 @@ public partial class MainWindow : Window
             SmartSummary.Text = $"{hardware.CpuName} | {hardware.Cores} núcleos / {hardware.Threads} threads | RAM {hardware.RamGb:0.0} GB\nCPU medida: {performance.CpuPercent:0.0}% | RAM medida: {performance.MemoryUsedPercent:0.0}%\nGPU: {string.Join(", ", hardware.Gpus.DefaultIfEmpty("indisponível"))}\nArmazenamento monitorado: {storage.Count} unidade(s) | Coleta: {performance.CollectedAt.ToLocalTime():G}";
             SmartList.Items.Clear();
             foreach (var item in recommendations)
-                SmartList.Items.Add(new TextBlock { Text = $"[{item.Risk.ToString().ToUpperInvariant()}] {item.Title}\n{item.Explanation}\nBenefício: {item.Benefit}\nImpacto: {item.Impact}\nEvidência: {string.Join("; ", item.Evidence.DefaultIfEmpty("nenhuma evidência adicional"))}", Margin = new Thickness(0, 8, 0, 8), TextWrapping = TextWrapping.Wrap });
+                SmartList.Items.Add(new TextBlock { Text = $"[{item.Risk.ToString().ToUpperInvariant()}] {item.Title}\n{item.Explanation}\nBenefício: {item.Benefit}\nImpacto: {item.Impact}\nEvidência: {string.Join("; ", item.Evidence.DefaultIfEmpty("nenhuma evidência adicional"))}\nAção: {(item.RequiresConfirmation ? "informativa ou exige confirmação" : "somente informativa")}", Margin = new Thickness(0, 8, 0, 8), TextWrapping = TextWrapping.Wrap });
         }
-        catch (Exception ex)
-        {
-            SmartSummary.Text = $"A análise não pôde ser concluída: {ex.Message}";
-        }
+        catch (Exception ex) { SmartSummary.Text = $"A análise não pôde ser concluída: {ex.Message}"; }
     }
 
     private void ScanGames_Click(object sender, RoutedEventArgs e) => ScanGames();
@@ -98,14 +97,76 @@ public partial class MainWindow : Window
             foreach (var game in all)
             {
                 var text = $"{game.Name}\nID: {game.Id} | Origem: {game.Source}\nExecutável: {game.ExecutablePath ?? "indisponível"} | Processo: {(game.ProcessId?.ToString() ?? "não iniciado")}";
-                GameList.Items.Add(new TextBlock { Text = text, Margin = new Thickness(0, 6, 0, 6), TextWrapping = TextWrapping.Wrap });
+                GameList.Items.Add(game);
                 LibraryList.Items.Add(new TextBlock { Text = text, Margin = new Thickness(0, 6, 0, 6), TextWrapping = TextWrapping.Wrap });
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) { GameStatus.Text = $"A detecção não pôde ser concluída: {ex.Message}"; }
+    }
+
+    private void AddGame_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = "Executáveis (*.exe)|*.exe", CheckFileExists = true, Multiselect = false };
+        if (dialog.ShowDialog(this) != true) return;
+        var found = _gameOptimizer.DetectManualExecutables(new[] { dialog.FileName }).FirstOrDefault();
+        if (found is null) { GameStatus.Text = "O executável selecionado não está disponível."; return; }
+        GameList.Items.Add(found);
+        GameList.SelectedItem = found;
+        GameStatus.Text = $"Executável manual adicionado: {found.ExecutablePath}";
+    }
+
+    private void GameList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        _selectedGame = GameList.SelectedItem as GameCandidate;
+        if (_selectedGame is null) return;
+        var profile = _profiles.Load(_selectedGame.Id);
+        ProfileNameBox.Text = profile?.DisplayName ?? _selectedGame.Name;
+        PreferPriorityBox.IsChecked = profile?.PreferHighPriority ?? false;
+        PriorityCombo.SelectedIndex = (int)(profile?.Priority ?? GamePriorityMode.AboveNormal);
+        SelectedGameText.Text = $"{_selectedGame.Name}\nOrigem: {_selectedGame.Source}\nExecutável: {_selectedGame.ExecutablePath ?? "indisponível"}\nProcesso: {_selectedGame.ProcessId?.ToString() ?? "não iniciado"}";
+    }
+
+    private GameProfile? ReadProfileFromForm()
+    {
+        if (_selectedGame is null) return null;
+        var priority = PriorityCombo.SelectedItem is ComboBoxItem item && Enum.TryParse<GamePriorityMode>(item.Content?.ToString(), true, out var parsed) ? parsed : GamePriorityMode.AboveNormal;
+        if (priority == GamePriorityMode.High && MessageBox.Show("High pode prejudicar outros processos. Usar somente com justificativa?", "Confirmação de risco", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return null;
+        return new GameProfile(_selectedGame.Id, string.IsNullOrWhiteSpace(ProfileNameBox.Text) ? _selectedGame.Name : ProfileNameBox.Text.Trim(), PreferPriorityBox.IsChecked == true, false, 0, priority);
+    }
+
+    private void SaveProfile_Click(object sender, RoutedEventArgs e)
+    {
+        var profile = ReadProfileFromForm();
+        if (profile is null) { GameStatus.Text = "Selecione um jogo e confirme o perfil."; return; }
+        _profiles.Save(profile);
+        GameStatus.Text = $"Perfil salvo para {profile.DisplayName}. Nenhuma alteração foi aplicada.";
+    }
+
+    private async void StartGame_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedGame is null || string.IsNullOrWhiteSpace(_selectedGame.ExecutablePath)) { GameStatus.Text = "Selecione um jogo com executável disponível."; return; }
+        var profile = ReadProfileFromForm();
+        if (profile is null) return;
+        _profiles.Save(profile);
+        if (MessageBox.Show($"Iniciar {profile.DisplayName} e aplicar somente o perfil confirmado?", "Iniciar e otimizar", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        try
         {
-            GameStatus.Text = $"A detecção não pôde ser concluída: {ex.Message}";
+            _activeLaunch = _gameOptimizer.LaunchAndOptimize(_selectedGame, profile, true);
+            GameStatus.Text = $"Sessão {_activeLaunch.Session.Id} ativa. Processo {_activeLaunch.Process.Id}; prioridade temporária: {profile.Priority}. Aguardando encerramento para restaurar.";
+            await MonitorLaunchAsync(_activeLaunch);
         }
+        catch (Exception ex) { GameStatus.Text = $"Falha ao iniciar ou aplicar o perfil: {ex.Message}"; }
+    }
+
+    private async Task MonitorLaunchAsync(GameLaunchResult launch)
+    {
+        try
+        {
+            var result = await _gameOptimizer.MonitorAndRestoreAsync(launch);
+            await Dispatcher.InvokeAsync(() => { GameStatus.Text = $"Sessão finalizada: {result.Message}"; RefreshHistory(); });
+        }
+        catch (OperationCanceledException) { GameStatus.Text = "Monitoramento cancelado; a sessão pode ser restaurada pelo histórico."; }
+        finally { if (ReferenceEquals(_activeLaunch, launch)) _activeLaunch = null; }
     }
 
     private void RefreshHistory_Click(object sender, RoutedEventArgs e) => RefreshHistory();
@@ -113,20 +174,39 @@ public partial class MainWindow : Window
     private void RefreshHistory()
     {
         HistoryList.Items.Clear();
-        if (_journal.Records.Count == 0)
-        {
-            HistoryList.Items.Add(new TextBlock { Text = "Nenhuma alteração registrada.", Margin = new Thickness(0, 8, 0, 8) });
-            return;
-        }
+        if (_journal.Records.Count == 0) { HistoryList.Items.Add(new TextBlock { Text = "Nenhuma alteração registrada.", Margin = new Thickness(0, 8, 0, 8) }); return; }
         foreach (var record in _journal.Records.OrderByDescending(x => x.Timestamp))
-            HistoryList.Items.Add(new TextBlock { Text = $"{record.Timestamp.ToLocalTime():G} | {record.Module} | {record.Description}\nAntes: {record.Before} | Depois: {record.After}\nRestaurável: {(record.Reversible ? "sim" : "não")} | ID: {record.Id}", Margin = new Thickness(0, 8, 0, 8), TextWrapping = TextWrapping.Wrap });
+        {
+            var panel = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
+            panel.Children.Add(new TextBlock { Text = $"{record.Timestamp.ToLocalTime():G} | {record.Module} | {record.Description}\nAntes: {record.Before} | Depois: {record.After}\nRestaurável: {(record.Reversible ? "sim" : "não")} | ID: {record.Id}", TextWrapping = TextWrapping.Wrap });
+            if (record.Reversible) panel.Children.Add(new Button { Content = "RESTAURAR ESTA ALTERAÇÃO", Tag = record, Click = RestoreRecord_Click, Padding = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 5, 0, 0) });
+            HistoryList.Items.Add(panel);
+        }
+    }
+
+    private void RestoreRecord_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ChangeRecord record }) return;
+        if (MessageBox.Show($"Restaurar '{record.Description}'? O estado atual será verificado pelo módulo.", "Confirmar restauração", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        var result = record.Module.Equals(GameOptimizer.ModuleName, StringComparison.OrdinalIgnoreCase)
+            ? _gameOptimizer.Restoration.Restore(record.Id)
+            : record.Module.Equals("Performance", StringComparison.OrdinalIgnoreCase)
+                ? new RestorationResult(record.Id, _tweakEngine.RestoreTransparency(record), "Restauração de transparência concluída.")
+                : new RestorationResult(record.Id, false, "Nenhum restaurador real está registrado para este módulo.");
+        GameStatus.Text = result.Message;
+        RefreshHistory();
     }
 
     private void Nav_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button button && int.TryParse(button.Tag?.ToString(), out var index) && index >= 0 && index < MainTabs.Items.Count)
-            MainTabs.SelectedIndex = index;
+        if (sender is Button button && int.TryParse(button.Tag?.ToString(), out var index) && index >= 0 && index < MainTabs.Items.Count) MainTabs.SelectedIndex = index;
     }
 
     private void Refresh_Click(object sender, RoutedEventArgs e) => Refresh();
+
+    private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (_activeLaunch is null || _activeLaunch.Process.HasExited || string.IsNullOrWhiteSpace(_activeLaunch.Session.Id)) return;
+        if (MessageBox.Show("Existe uma sessão ativa. Restaurar a prioridade antes de fechar?", "Sessão ativa", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes) _gameOptimizer.Restore(_activeLaunch.Session.Id);
+    }
 }
