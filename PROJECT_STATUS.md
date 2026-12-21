@@ -20,6 +20,12 @@ Este arquivo é a referência oficial do estado do projeto. Toda funcionalidade 
 - [x] Armazenamento inicial de backups JSON
 - [x] Testes automatizados de persistência
 
+## Incremento implementado neste lote
+
+- Appx/UWP: inventário, identificação documentada de pacotes essenciais e remoção protegida por confirmação explícita via API; não é debloat completo.
+- Serviços: captura de estado, alteração/restauração quando possível e proteção para Defender, Firewall, Windows Update, rede e RPC; não é gerenciamento completo.
+- Testes isolados usam runners/backends falsos e não alteram o Windows real.
+
 ## Regra de atualização
 
 Cada alteração deve ser commitada e enviada para `main`. A Release `v1.0.0` só poderá ser criada quando todos os itens obrigatórios estiverem implementados, testados em runner Windows e documentados. Nenhum botão ou módulo deve ser apresentado como funcional se ainda for apenas uma demonstração.

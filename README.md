@@ -4,9 +4,9 @@ Projeto WPF modular para diagnóstico e administração responsável do Windows 
 
 ## Estado atual
 
-A fundação implementa coleta real via WMI de sistema operacional, build, fabricante/modelo, CPU, núcleos/threads, RAM, GPUs e discos; histórico persistente de operações; armazenamento JSON de backups; interface inicial em modo somente leitura; testes de persistência; e GitHub Actions para publicar um build self-contained `win-x64`.
+A fundação implementa coleta real via WMI de sistema operacional, build, fabricante/modelo, CPU, núcleos/threads, RAM, GPUs e discos; histórico persistente de operações; armazenamento JSON de backups; interface inicial em modo somente leitura; testes de persistência; inventário Appx/UWP com proteção de pacotes essenciais e remoção somente após confirmação explícita; e gerenciamento de serviços com snapshot/restauração e lista de proteção. O lote foi coberto por testes com backends falsos e não altera o Windows durante os testes.
 
-Ainda não estão implementados: catálogo de 80 ajustes, caveira 3D, debloat, serviços, telemetria, Gaming Boost, restauração de cada ajuste, instalador e demais módulos avançados. Eles não devem ser tratados como funcionais até terem implementação e testes no Windows.
+Ainda não estão implementados: catálogo de 80 ajustes, caveira 3D, debloat completo, gerenciamento completo de serviços, telemetria, Gaming Boost, restauração de cada ajuste, instalador e demais módulos avançados. O lote Appx/serviços é incremental e não deve ser tratado como debloat ou gerenciamento completo.
 
 ## Build
 

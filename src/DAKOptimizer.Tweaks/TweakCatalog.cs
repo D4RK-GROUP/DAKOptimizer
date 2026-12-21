@@ -16,7 +16,9 @@ public sealed class TweakCatalog
         new TweakDefinition("storage.temp-files", "Arquivos temporários", "Identifica temporários antes de qualquer remoção; nenhuma exclusão automática.", "Storage", RiskLevel.Safe, false),
         new TweakDefinition("startup.inventory", "Inventário de inicialização", "Lista entradas de inicialização sem alterá-las.", "Startup", RiskLevel.Safe, false),
         new TweakDefinition("security.tpm-readonly", "Diagnóstico TPM", "Consulta somente leitura do TPM quando disponível.", "Security", RiskLevel.Safe, false),
-        new TweakDefinition("security.secure-boot", "Diagnóstico Secure Boot", "Consulta o estado do Secure Boot.", "Security", RiskLevel.Safe, false)
+        new TweakDefinition("security.secure-boot", "Diagnóstico Secure Boot", "Consulta o estado do Secure Boot.", "Security", RiskLevel.Safe, false),
+        new TweakDefinition("apps.appx-inventory", "Inventário Appx/UWP", "Lista pacotes Appx instalados e identifica componentes essenciais; não remove pacotes.", "Applications", RiskLevel.Safe, false),
+        new TweakDefinition("services.inventory", "Inventário de serviços", "Captura o estado atual de serviços; alterações exigem confirmação e preservam snapshot para restauração.", "Services", RiskLevel.Caution, true)
     };
 
     public IReadOnlyList<TweakAssessment> AssessAll(RegistryTweakEngine? registry = null) => All.Select(x => Assess(x, registry)).ToArray();
@@ -32,6 +34,10 @@ public sealed class TweakCatalog
             return new(definition, OperatingSystem.IsWindows(), "consulte o diagnóstico de segurança", "módulo Windows disponível para consulta", false);
         if (definition.Id == "performance.game-mode")
             return new(definition, OperatingSystem.IsWindows(), "somente leitura", "não há executor de alteração neste módulo", false);
+        if (definition.Id == "apps.appx-inventory")
+            return new(definition, OperatingSystem.IsWindows(), "inventário sob demanda", "módulo Appx disponível para inventário; remoção não é executada pelo catálogo", false);
+        if (definition.Id == "services.inventory")
+            return new(definition, OperatingSystem.IsWindows(), "captura sob demanda", "alterações exigem confirmação e snapshot; não há alteração automática", false);
         return new(definition, OperatingSystem.IsWindows(), "não avaliado", definition.Reversible ? "executor disponível sob confirmação" : "somente inventário ou ainda não implementado", false);
     }
 }
