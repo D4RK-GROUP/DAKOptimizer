@@ -19,12 +19,17 @@ Este arquivo é a referência oficial do estado do projeto. Toda funcionalidade 
 - [x] Histórico persistente de operações
 - [x] Armazenamento inicial de backups JSON
 - [x] Testes automatizados de persistência
+- [x] Diagnóstico de privacidade/telemetria com detecção de suporte e risco; alterações opt-in
+- [x] Gaming Boost limitado a coleta de processos/energia/CPU/RAM/GPU e perfil temporário restaurável
+- [x] Detecção somente leitura de BlueStacks, LDPlayer e MEmu
+- [x] Coordenador de restauração individual para módulos que registram handler e backup
 
 ## Incremento implementado neste lote
 
 - Appx/UWP: inventário, identificação documentada de pacotes essenciais e remoção protegida por confirmação explícita via API; não é debloat completo.
 - Serviços: captura de estado, alteração/restauração quando possível e proteção para Defender, Firewall, Windows Update, rede e RPC; não é gerenciamento completo.
 - Testes isolados usam runners/backends falsos e não alteram o Windows real.
+- Privacidade, Gaming Boost e emuladores usam backends/fonte de processos injetáveis nos testes; Defender, Firewall, Windows Update, TPM e Secure Boot não são alterados.
 
 ## Regra de atualização
 

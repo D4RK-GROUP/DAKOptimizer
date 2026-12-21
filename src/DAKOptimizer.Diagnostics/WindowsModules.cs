@@ -106,10 +106,10 @@ public sealed class ServiceManager
         if (!CanControl(name)) throw new InvalidOperationException("Serviço protegido ou nome inválido.");
         var before = Capture(name);
         if (string.Equals(before.Status, running ? "Running" : "Stopped", StringComparison.OrdinalIgnoreCase)) return new(before, before, false, "Estado já corresponde ao solicitado.");
-        _backups?.Save($"service-{name}", before);
+        var backupPath = _backups?.Save($"service-{name}", before);
         if (running) _backend.Start(name); else _backend.Stop(name);
         var after = Capture(name);
-        _journal?.Record(new ChangeRecord(Guid.NewGuid().ToString("N"), "Services", $"Estado do serviço {name}", before.Status, after.Status, true, DateTimeOffset.UtcNow));
+        _journal?.Record(new ChangeRecord(Guid.NewGuid().ToString("N"), "Services", $"Estado do serviço {name}", before.Status, after.Status, true, DateTimeOffset.UtcNow, backupPath));
         return new(before, after, true, "Estado alterado e snapshot anterior preservado.");
     }
     public ServiceOperationResult Restore(ServiceSnapshot snapshot)

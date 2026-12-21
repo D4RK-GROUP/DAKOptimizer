@@ -1,6 +1,6 @@
 using System.Text.Json;
 namespace DAKOptimizer.Core.Recovery;
-public sealed record ChangeRecord(string Id,string Module,string Description,string Before,string After,bool Reversible,DateTimeOffset Timestamp);
+public sealed record ChangeRecord(string Id,string Module,string Description,string Before,string After,bool Reversible,DateTimeOffset Timestamp,string? BackupPath=null);
 public sealed class ChangeJournal
 {
     private readonly string _file;

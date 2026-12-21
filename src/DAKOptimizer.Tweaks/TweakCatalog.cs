@@ -24,6 +24,9 @@ public sealed class TweakCatalog
         new TweakDefinition("storage.inventory", "Inventário de temporários", "Lista arquivos temporários em diretórios aprovados com limite de itens/tamanho; não exclui durante a coleta.", "Storage", RiskLevel.Safe, false),
         new TweakDefinition("storage.clean-confirmed", "Limpeza confirmada", "Exclui somente candidatos do inventário em diretórios temporários aprovados, após confirmação explícita.", "Storage", RiskLevel.Caution, false),
         new TweakDefinition("apps.winget-install", "Instalação via winget", "Valida ID exato e oferece pré-visualização; instalação requer confirmação explícita e usa winget.", "Applications", RiskLevel.Caution, false)
+        ,new TweakDefinition("privacy.telemetry-diagnosis", "Diagnóstico de telemetria", "Detecta controles suportados do Windows e seu risco; não altera Defender, Firewall, Windows Update, TPM ou Secure Boot.", "Privacy", RiskLevel.Caution, true)
+        ,new TweakDefinition("gaming.boost-temporary", "Gaming Boost temporário", "Coleta processos, energia e métricas de CPU/RAM/GPU; perfil temporário exige confirmação e restauração.", "Gaming", RiskLevel.Caution, true)
+        ,new TweakDefinition("gaming.android-emulators", "Detecção de emuladores", "Detecta BlueStacks, LDPlayer e MEmu por processos/caminhos sem modificar arquivos de jogos.", "Gaming", RiskLevel.Safe, false)
     };
 
     public IReadOnlyList<TweakAssessment> AssessAll(RegistryTweakEngine? registry = null) => All.Select(x => Assess(x, registry)).ToArray();
@@ -51,6 +54,12 @@ public sealed class TweakCatalog
             return new(definition, true, "inventário sob demanda", "StorageCleaner limita diretórios, itens e exige confirmação para exclusão", false);
         if (definition.Id == "apps.winget-install")
             return new(definition, OperatingSystem.IsWindows(), "preview disponível", "AppInstaller valida ID e só chama winget fora do preview", OperatingSystem.IsWindows());
+        if (definition.Id == "privacy.telemetry-diagnosis")
+            return new(definition, OperatingSystem.IsWindows(), "diagnóstico sob demanda", "PrivacyTelemetryBackend detecta suporte e risco antes de qualquer alteração", OperatingSystem.IsWindows());
+        if (definition.Id == "gaming.boost-temporary")
+            return new(definition, OperatingSystem.IsWindows(), "coleta e perfil temporário", "GamingBoost não encerra processos e exige snapshot para restauração", OperatingSystem.IsWindows());
+        if (definition.Id == "gaming.android-emulators")
+            return new(definition, true, "detecção sob demanda", "somente processos/caminhos; arquivos de jogos não são tocados", false);
         return new(definition, OperatingSystem.IsWindows(), "não avaliado", definition.Reversible ? "executor disponível sob confirmação" : "somente inventário ou ainda não implementado", false);
     }
 }
