@@ -10,6 +10,8 @@ using Button = System.Windows.Controls.Button;
 using Image = System.Windows.Controls.Image;
 using MessageBox = System.Windows.MessageBox;
 using File = System.IO.File;
+using HorizontalAlignment = System.Windows.HorizontalAlignment;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using DAKOptimizer.Core.Recovery;
 using DAKOptimizer.Diagnostics;
 using DAKOptimizer.Tweaks;
