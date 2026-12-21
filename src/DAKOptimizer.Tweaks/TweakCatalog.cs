@@ -11,14 +11,19 @@ public sealed class TweakCatalog
     {
         new TweakDefinition("performance.game-mode", "Game Mode", "Consulta a configuração do Game Mode; nenhuma alteração é feita por este catálogo.", "Performance", RiskLevel.Safe, false),
         new TweakDefinition("performance.transparency", "Transparência", "Altera a preferência visual do usuário e permite restauração pelo histórico.", "Performance", RiskLevel.Caution, true),
-        new TweakDefinition("privacy.ad-id", "ID de publicidade", "Ajuste reservado: requer confirmação explícita e implementação específica por versão do Windows.", "Privacy", RiskLevel.Caution, false),
-        new TweakDefinition("network.dns-cache", "Cache DNS", "Limpeza explícita mediante confirmação; não é executada automaticamente.", "Network", RiskLevel.Caution, false),
+        new TweakDefinition("network.dns-cache", "Cache DNS", "Executa ipconfig /flushdns somente após confirmação explícita; não altera servidores configurados.", "Network", RiskLevel.Caution, false),
         new TweakDefinition("storage.temp-files", "Arquivos temporários", "Identifica temporários antes de qualquer remoção; nenhuma exclusão automática.", "Storage", RiskLevel.Safe, false),
         new TweakDefinition("startup.inventory", "Inventário de inicialização", "Lista entradas de inicialização sem alterá-las.", "Startup", RiskLevel.Safe, false),
         new TweakDefinition("security.tpm-readonly", "Diagnóstico TPM", "Consulta somente leitura do TPM quando disponível.", "Security", RiskLevel.Safe, false),
         new TweakDefinition("security.secure-boot", "Diagnóstico Secure Boot", "Consulta o estado do Secure Boot.", "Security", RiskLevel.Safe, false),
         new TweakDefinition("apps.appx-inventory", "Inventário Appx/UWP", "Lista pacotes Appx instalados e identifica componentes essenciais; não remove pacotes.", "Applications", RiskLevel.Safe, false),
-        new TweakDefinition("services.inventory", "Inventário de serviços", "Captura o estado atual de serviços; alterações exigem confirmação e preservam snapshot para restauração.", "Services", RiskLevel.Caution, true)
+        new TweakDefinition("services.inventory", "Inventário de serviços", "Captura o estado atual de serviços; alterações exigem confirmação e preservam snapshot para restauração.", "Services", RiskLevel.Caution, true),
+        new TweakDefinition("network.adapters", "Adaptadores de rede", "Lista adaptadores, estado, tipo, endereços e velocidade; somente leitura.", "Network", RiskLevel.Safe, false),
+        new TweakDefinition("network.dns", "Servidores DNS", "Lê DNS configurado e permite troca validada somente após confirmação explícita.", "Network", RiskLevel.Caution, true),
+        new TweakDefinition("network.connectivity", "Conectividade e latência", "Testa hosts limitados por ICMP e registra latência; não altera a rede.", "Network", RiskLevel.Safe, false),
+        new TweakDefinition("storage.inventory", "Inventário de temporários", "Lista arquivos temporários em diretórios aprovados com limite de itens/tamanho; não exclui durante a coleta.", "Storage", RiskLevel.Safe, false),
+        new TweakDefinition("storage.clean-confirmed", "Limpeza confirmada", "Exclui somente candidatos do inventário em diretórios temporários aprovados, após confirmação explícita.", "Storage", RiskLevel.Caution, false),
+        new TweakDefinition("apps.winget-install", "Instalação via winget", "Valida ID exato e oferece pré-visualização; instalação requer confirmação explícita e usa winget.", "Applications", RiskLevel.Caution, false)
     };
 
     public IReadOnlyList<TweakAssessment> AssessAll(RegistryTweakEngine? registry = null) => All.Select(x => Assess(x, registry)).ToArray();
@@ -38,6 +43,14 @@ public sealed class TweakCatalog
             return new(definition, OperatingSystem.IsWindows(), "inventário sob demanda", "módulo Appx disponível para inventário; remoção não é executada pelo catálogo", false);
         if (definition.Id == "services.inventory")
             return new(definition, OperatingSystem.IsWindows(), "captura sob demanda", "alterações exigem confirmação e snapshot; não há alteração automática", false);
+        if (definition.Id is "network.adapters" or "network.dns" or "network.connectivity")
+            return new(definition, OperatingSystem.IsWindows(), "diagnóstico sob demanda", "NetworkOptimizer fornece inventário/execução validada", definition.Id == "network.dns" && OperatingSystem.IsWindows());
+        if (definition.Id == "network.dns-cache")
+            return new(definition, OperatingSystem.IsWindows(), "limpeza sob confirmação", "NetworkOptimizer.FlushDns usa ipconfig /flushdns", OperatingSystem.IsWindows());
+        if (definition.Id is "storage.inventory" or "storage.clean-confirmed")
+            return new(definition, true, "inventário sob demanda", "StorageCleaner limita diretórios, itens e exige confirmação para exclusão", false);
+        if (definition.Id == "apps.winget-install")
+            return new(definition, OperatingSystem.IsWindows(), "preview disponível", "AppInstaller valida ID e só chama winget fora do preview", OperatingSystem.IsWindows());
         return new(definition, OperatingSystem.IsWindows(), "não avaliado", definition.Reversible ? "executor disponível sob confirmação" : "somente inventário ou ainda não implementado", false);
     }
 }

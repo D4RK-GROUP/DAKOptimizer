@@ -10,3 +10,11 @@ public sealed record AppxPackageAssessment(AppxPackage Package, bool IsEssential
 public sealed record AppxRemovalResult(string PackageFullName, bool Confirmed, bool Succeeded, string Message);
 public sealed record ServiceSnapshot(string Name, string Status, string StartType, DateTimeOffset CapturedAt);
 public sealed record ServiceOperationResult(ServiceSnapshot Before, ServiceSnapshot? After, bool Changed, string Message);
+public sealed record NetworkAdapterInfo(string Name, string Description, bool IsUp, string Type, IReadOnlyList<string> Addresses, long SpeedBitsPerSecond);
+public sealed record DnsServerInfo(string Adapter, IReadOnlyList<string> Servers);
+public sealed record NetworkConnectivityResult(string Host, bool Reachable, long? RoundtripMs, string Detail);
+public sealed record NetworkOptimizationReport(IReadOnlyList<NetworkAdapterInfo> Adapters, IReadOnlyList<DnsServerInfo> Dns, IReadOnlyList<NetworkConnectivityResult> Connectivity, DateTimeOffset CollectedAt);
+public sealed record StorageCandidate(string Path, long SizeBytes, DateTime LastWriteUtc, string Reason);
+public sealed record StorageDeletionResult(string Path, bool Confirmed, bool Deleted, string Message);
+public sealed record InstallerPreview(string PackageId, string Arguments, bool Valid, string Message);
+public sealed record InstallerResult(string PackageId, bool Confirmed, bool Preview, bool Succeeded, string Message);
