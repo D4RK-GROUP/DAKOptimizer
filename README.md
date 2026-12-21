@@ -4,24 +4,30 @@ Projeto WPF modular para diagnóstico e administração responsável do Windows 
 
 ## Estado atual
 
-A fundação implementa coleta real via WMI de sistema operacional, build, fabricante/modelo, CPU, núcleos/threads, RAM, GPUs e discos; histórico persistente de operações; armazenamento JSON de backups; caveira 3D procedural local em WebView2 com rotação, partículas, scanner e cores de risco; inventário Appx/UWP com proteção de pacotes essenciais e remoção somente após confirmação explícita; e gerenciamento de serviços com snapshot/restauração e lista de proteção. O lote foi coberto por testes com backends falsos e não altera o Windows durante os testes.
+A fundação implementa coleta real via WMI de sistema operacional, build, fabricante/modelo, CPU, núcleos/threads, RAM, GPUs e discos; histórico persistente de operações; armazenamento JSON de backups; e uma caveira procedural local em WebView2 com rotação, partículas, scanner e estados de risco. Os testes usam backends falsos quando uma operação poderia alterar o Windows.
 
-Este lote também implementa Network Optimizer (adaptadores, DNS, ping/latência e flush/troca de DNS com confirmação), Storage Cleaner (inventário limitado a diretórios temporários aprovados e exclusão somente após confirmação), e App Installer (winget com validação de ID, preview e confirmação). Operações de DNS e limpeza confirmadas podem ser registradas no ChangeJournal quando o chamador fornece um journal.
+A interface principal agora possui navegação funcional para Dashboard, PC Smart Optimizer, DAK Game Optimizer, Biblioteca, Catálogo e Histórico. O PC Smart consolida hardware, performance, processos e armazenamento em recomendações individualizadas. O Game Optimizer detecta processos/Steam, mantém perfis JSON, suporta prioridade Normal/AboveNormal/High em sessão confirmada, registra o estado anterior e fornece `LaunchAndOptimize`/`MonitorAndRestoreAsync` para restauração ao encerrar.
+
+O catálogo contém **101 entradas distintas e auditáveis**, agrupadas por performance, privacidade, rede, armazenamento, serviços, inicialização, gaming, diagnóstico e segurança. O catálogo não mascara limitações: cada item informa se é diagnóstico, infraestrutura ou possui executor conectado. A transparência do Windows, rede, limpeza aprovada, WinGet, Gaming Boost limitado e restauração registrada permanecem protegidos por confirmação e backup quando aplicável.
 
 ## Matriz de conclusão
 
-- **Caveira 3D:** implementada e compilada no Actions; a validação visual em hardware Windows ainda é necessária.
-- **Catálogo de 80 ajustes:** pendente; o catálogo atual contém apenas ajustes com diagnóstico ou executor concreto.
-- **Debloat completo:** parcial; inventário Appx e bloqueio de pacotes essenciais existem, mas a remoção em lote, restauração e UI completa ainda não.
-- **Gerenciamento completo de serviços:** parcial; inventário, proteção, snapshot e restauração suportada existem, mas faltam UI completa, start type e cobertura integral.
-- **Telemetria:** pendente.
-- **Gaming Boost:** pendente.
-- **Restauração individual de cada ajuste:** parcial; transparência possui restauração real e o journal/backup são a base para os demais, mas nem todo ajuste tem restore.
+- **Caveira 3D:** procedural 3D em canvas/WebView2, com animação e estados de risco; ainda não é um modelo WebGL/Three.js importado.
+- **Catálogo de 80 ajustes:** catálogo expandido para 101 entradas distintas, com teste de quantidade e unicidade; nem todos os 101 itens possuem executor de alteração.
+- **PC Smart Optimizer:** integrado à interface e validado em build/testes; recomendações são baseadas em hardware e medições reais.
+- **Game Optimizer:** integrado à interface; detecção Steam/processos, perfis, inicialização confirmada, prioridade segura e restauração monitorada foram adicionados.
+- **Debloat:** parcial; inventário Appx e proteção de pacotes essenciais existem, mas remoção em lote e restauração completa ainda não são declaradas.
+- **Gerenciamento de serviços:** parcial; inventário, proteção e snapshots existem, mas a UI e a cobertura integral de operações ainda não estão concluídas.
+- **Telemetria e privacidade:** diagnóstico com detecção de suporte e risco; alterações opt-in e cobertura ampla ainda estão em evolução.
+- **Restauração individual:** real para módulos que registram handler e backup; não é universal para todas as entradas do catálogo.
+- **Upscaling/Frame Generation:** infraestrutura e documentação de limitação; não são apresentados como implementados sem pipeline gráfico validado em hardware real.
 
-O projeto ainda não deve ser tratado como v1.0.0. O instalador não oferece rollback de pacotes e a limpeza não tenta recuperar arquivos excluídos.
+## Evidências recentes
 
-## Build
+- Commit da integração: `aab0cbf`.
+- Actions aprovado para interface e sessões: [50866629945](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50866629945).
+- Commit do catálogo: `b0e42e7`.
+- Actions aprovado para catálogo, testes e ZIP: [50866964085](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50866964085).
+- Build: no Windows 11 com .NET SDK 10.x, execute `BUILD_DAK.bat`. O workflow restaura, testa, publica e gera `DAK-Optimizer-win-x64.zip`.
 
-No Windows 11 com .NET SDK 10.x, execute `BUILD_DAK.bat`. O GitHub Actions restaura, testa, publica e gera `DAK-Optimizer-win-x64.zip`.
-
-O inventário de tarefas agendadas e os detalhes ampliados do Windows foram adicionados ao diagnóstico. Eles são somente leitura até que exista uma política de alteração e restauração verificável.
+A Release de build validada `build-0051cf8` não deve ser confundida com uma Release final `v1.0.0`.

@@ -1,36 +1,38 @@
 # DAK Optimizer — Status oficial do projeto
 
-Este arquivo é a referência oficial do estado do projeto. Toda funcionalidade considerada implementada deve existir no código deste repositório, possuir testes compatíveis e ser validada pelo GitHub Actions.
+Este arquivo é a referência oficial do estado do projeto. Uma funcionalidade só é marcada como implementada quando existe no código, possui testes compatíveis e passa pelo GitHub Actions.
 
-## Ainda não concluído
+## Base validada
 
-- [ ] Release `DAK Optimizer v1.0.0` publicada
-- [ ] Caveira 3D animada com rotação, partículas, scanner, glitch e estados SAFE/CAUTION/DANGER
-- [ ] Catálogo completo com pelo menos 80 otimizações reais, documentadas e testáveis
-- [ ] Debloat funcional com desinstalação individual, em lote e restauração quando confiável
-- [ ] Gerenciamento completo e seguro de serviços do Windows
-- [ ] Sistema completo de backup, histórico e restauração individual, por categoria e geral
+- [x] Repositório público e workflow do GitHub Actions.
+- [x] Build Windows x64 self-contained.
+- [x] Diagnóstico WMI de Windows e hardware.
+- [x] Histórico persistente e armazenamento inicial de backups JSON.
+- [x] Diagnóstico de privacidade/telemetria com detecção de suporte e risco.
+- [x] Gaming Boost limitado a coleta e perfil temporário restaurável.
+- [x] Detecção somente leitura de BlueStacks, LDPlayer e MEmu.
+- [x] Coordenador de restauração individual para módulos que registram handler e backup.
 
-## Base já validada
+## Incrementos validados mais recentes
 
-- [x] Repositório público e workflow do GitHub Actions
-- [x] Build Windows x64 self-contained
-- [x] Diagnóstico WMI inicial de Windows e hardware
-- [x] Histórico persistente de operações
-- [x] Armazenamento inicial de backups JSON
-- [x] Testes automatizados de persistência
-- [x] Diagnóstico de privacidade/telemetria com detecção de suporte e risco; alterações opt-in
-- [x] Gaming Boost limitado a coleta de processos/energia/CPU/RAM/GPU e perfil temporário restaurável
-- [x] Detecção somente leitura de BlueStacks, LDPlayer e MEmu
-- [x] Coordenador de restauração individual para módulos que registram handler e backup
+- [x] Navegação WPF funcional para Dashboard, PC Smart, Game Optimizer, Biblioteca, Catálogo e Histórico.
+- [x] PC Smart integrado à coleta de hardware, performance, processos e armazenamento, gerando recomendações com risco, impacto e evidência.
+- [x] Game Optimizer integrado à detecção Steam/processos, perfis JSON, prioridade Normal/AboveNormal/High, inicialização confirmada e monitoramento de encerramento.
+- [x] Catálogo com 101 entradas distintas, agrupadas por performance, privacidade, rede, armazenamento, serviços, inicialização, gaming, diagnóstico e segurança.
+- [x] Teste automatizado de quantidade, unicidade e descrição do catálogo.
+- [x] Actions aprovado no commit `b0e42e7`: restore, testes, publish e ZIP em [50866964085](https://github.com/D4RK-GROUP/DAKOptimizer/actions/runs/50866964085).
 
-## Incremento implementado neste lote
+## Ainda parcial ou não concluído
 
-- Appx/UWP: inventário, identificação documentada de pacotes essenciais e remoção protegida por confirmação explícita via API; não é debloat completo.
-- Serviços: captura de estado, alteração/restauração quando possível e proteção para Defender, Firewall, Windows Update, rede e RPC; não é gerenciamento completo.
-- Testes isolados usam runners/backends falsos e não alteram o Windows real.
-- Privacidade, Gaming Boost e emuladores usam backends/fonte de processos injetáveis nos testes; Defender, Firewall, Windows Update, TPM e Secure Boot não são alterados.
+- [ ] Release final `DAK Optimizer v1.0.0`.
+- [ ] Caveira como modelo WebGL/Three.js completo; a versão atual é uma cena procedural animada em canvas/WebView2.
+- [ ] Executor de alteração para todos os 101 itens; o catálogo diferencia explicitamente diagnóstico de ação aplicável.
+- [ ] Debloat completo com remoção em lote e restauração confiável.
+- [ ] Gerenciamento completo de serviços com cobertura integral e UI de operações.
+- [ ] Backup, histórico e restauração geral para todos os tipos de alteração.
+- [ ] Métricas nativas de FPS/frametime quando não houver fonte confiável.
+- [ ] Upscaling e Frame Generation reais validados em hardware; não há simulação de FPS.
 
 ## Regra de atualização
 
-Cada alteração deve ser commitada e enviada para `main`. A Release `v1.0.0` só poderá ser criada quando todos os itens obrigatórios estiverem implementados, testados em runner Windows e documentados. Nenhum botão ou módulo deve ser apresentado como funcional se ainda for apenas uma demonstração.
+Cada alteração deve ser commitada e enviada para `main`. A Release `v1.0.0` só poderá ser criada quando os itens obrigatórios tiverem implementação real, testes no runner Windows, documentação de risco e restauração verificável quando anunciada como reversível. Nenhum botão, módulo ou entrada de catálogo deve ser apresentado como executor se ainda for somente diagnóstico.
